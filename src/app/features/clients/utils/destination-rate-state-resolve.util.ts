@@ -3,9 +3,13 @@ import {
   type MexicoStateGeoFeature,
   type MexicoStatesGeoJson,
 } from '@features/trips/utils/trips-map-state-activity';
+import {
+  mexicanStateNamesEquivalent,
+  normalizeMexicanStateKey,
+} from '@shared/utils/mexico-state-display.util';
 
 function normalizePlaceLabel(value: string): string {
-  return value
+  return normalizeMexicanStateKey(value) || value
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()

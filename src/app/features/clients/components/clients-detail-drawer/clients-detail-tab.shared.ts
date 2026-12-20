@@ -1,4 +1,5 @@
 import { FormsModule } from '@angular/forms';
+import { ClientDeliveryRouteStatusComponent } from '../client-delivery-route-status/client-delivery-route-status.component';
 import { ClientContactInlineFieldsComponent } from '../client-contact-inline-fields/client-contact-inline-fields.component';
 import { ClientDeliveryLocationFieldsComponent } from '../client-delivery-location-fields/client-delivery-location-fields.component';
 import { ClientFiscalFieldsComponent } from '../client-fiscal-fields/client-fiscal-fields.component';
@@ -12,6 +13,7 @@ import { ToIconButtonComponent } from '@shared/ui/to-icon-button/to-icon-button.
 /** Imports compartidos por pestañas del drawer de cliente (lazy via @defer). */
 export const CLIENTS_DETAIL_TAB_IMPORTS = [
   ClientContactInlineFieldsComponent,
+  ClientDeliveryRouteStatusComponent,
   ClientDeliveryLocationFieldsComponent,
   ClientFiscalFieldsComponent,
   ClientIdentificationFieldsComponent,

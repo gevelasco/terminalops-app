@@ -23,17 +23,31 @@
             class="fleet-unit-detail__row fleet-unit-detail__row--ficha-span clients-balance-highlight"
           >
             <dt>Saldo por cobrar</dt>
-            <dd>
-              <span class="clients-balance-highlight__amount">{{
-                vm.balanceMoney(vm.balanceSummary().receivable)
-              }}</span>
-              @if (vm.balanceSummary().receivable > 0) {
-                <to-badge
-                  [variant]="
-                    vm.paymentDueBadgeVariant(vm.balanceSummary().nextDueBadgeVariant)
-                  "
-                  >Próximo: {{ vm.balanceSummary().nextDueLabel }}</to-badge
+            <dd class="clients-balance-highlight__dd">
+              <div class="clients-balance-highlight__main">
+                <span class="clients-balance-highlight__amount">{{
+                  vm.balanceMoney(vm.balanceSummary().receivable)
+                }}</span>
+                @if (vm.balanceSummary().receivable > 0) {
+                  <to-badge
+                    [variant]="
+                      vm.paymentDueBadgeVariant(vm.balanceSummary().nextDueBadgeVariant)
+                    "
+                    >Próximo: {{ vm.balanceSummary().nextDueLabel }}</to-badge
+                  >
+                }
+              </div>
+              @if (vm.canRegisterClientAbono()) {
+                <to-button
+                  type="button"
+                  variant="outline"
+                  class="clients-balance-abono-cta"
+                  [disabled]="vm.clientAbonoSubmitting() || vm.collectionConfirming()"
+                  (click)="vm.openClientAbono('client')"
                 >
+                  <to-icon name="revenue" [size]="16" />
+                  Registrar abono
+                </to-button>
               }
             </dd>
           </div>
@@ -81,7 +95,7 @@
         </p>
       } @else {
           <table
-            class="clients-contact-table clients-balance-pay-table"
+            class="clients-contact-table clients-balance-pay-table clients-balance-pay-table--upcoming"
             aria-label="Próximos cobros"
           >
             <thead>
@@ -102,7 +116,16 @@
                 <tr>
                   <td>{{ row.dueLabel }}</td>
                   <td class="fleet-unit-detail__mono">{{ row.maneuverCode }}</td>
-                  <td>{{ vm.balanceMoney(row.amount) }}</td>
+                  <td class="clients-balance-pay-table__amount">
+                    <span class="clients-balance-pay-table__amount-main">{{
+                      vm.balanceMoney(row.amount)
+                    }}</span>
+                    @if (vm.upcomingRowHasAbono(row)) {
+                      <span class="clients-balance-pay-table__amount-meta"
+                        >({{ vm.balanceMoney(row.paidAmount ?? 0) }} abono)</span
+                      >
+                    }
+                  </td>
                   <td class="clients-balance-pay-table__status">
                     <to-badge [variant]="vm.paymentDueBadgeVariant(row.badgeVariant)">{{
                       row.statusHint
@@ -111,30 +134,56 @@
                   @if (vm.canWriteTrips()) {
                     <td class="clients-balance-pay-table__action-cell">
                       @if (vm.canConfirmClientCollection(row.tripId)) {
-                        <span
-                          class="clients-balance-pay-table__action-tooltip"
-                          [attr.data-tooltip]="
-                            'Confirmar cobro de ' + row.maneuverCode
-                          "
-                        >
-                          <button
-                            type="button"
-                            class="clients-balance-pay-table__confirm"
-                            [disabled]="vm.collectionConfirming() || vm.saving()"
-                            [attr.aria-label]="
-                              'Confirmar cobro de la maniobra ' + row.maneuverCode
-                            "
-                            (click)="
-                              vm.openClientCollectionConfirm(
-                                'confirm',
-                                row.tripId,
-                                row.maneuverCode
-                              )
+                        <div class="clients-balance-pay-table__actions">
+                          <span
+                            class="clients-balance-pay-table__action-tooltip"
+                            [attr.data-tooltip]="
+                              'Registrar abono en ' + row.maneuverCode
                             "
                           >
-                            <to-icon name="checkCircle" [size]="16" />
-                          </button>
-                        </span>
+                            <button
+                              type="button"
+                              class="clients-balance-pay-table__icon-action"
+                              [disabled]="
+                                vm.clientAbonoSubmitting() ||
+                                vm.collectionConfirming() ||
+                                vm.saving()
+                              "
+                              [attr.aria-label]="
+                                'Registrar abono en la maniobra ' + row.maneuverCode
+                              "
+                              (click)="
+                                vm.openClientAbono('trip', row.tripId, row.maneuverCode)
+                              "
+                            >
+                              <to-icon name="revenue" [size]="16" />
+                            </button>
+                          </span>
+                          <span
+                            class="clients-balance-pay-table__action-tooltip"
+                            [attr.data-tooltip]="
+                              'Liquidar saldo de ' + row.maneuverCode
+                            "
+                          >
+                            <button
+                              type="button"
+                              class="clients-balance-pay-table__icon-action"
+                              [disabled]="vm.collectionConfirming() || vm.saving()"
+                              [attr.aria-label]="
+                                'Confirmar cobro de la maniobra ' + row.maneuverCode
+                              "
+                              (click)="
+                                vm.openClientCollectionConfirm(
+                                  'confirm',
+                                  row.tripId,
+                                  row.maneuverCode
+                                )
+                              "
+                            >
+                              <to-icon name="checkCircle" [size]="16" />
+                            </button>
+                          </span>
+                        </div>
                       } @else {
                         <span class="clients-balance-pay-table__action-empty">—</span>
                       }
@@ -205,16 +254,26 @@
               </tr>
             </thead>
             <tbody>
-              @for (row of ps.paymentHistory; track row.tripId) {
+              @for (
+                row of ps.paymentHistory;
+                track row.paymentId ?? row.tripId + row.collectedYmd + row.amount
+              ) {
                 <tr>
                   <td class="fleet-unit-detail__mono">{{ row.maneuverCode }}</td>
                   <td>{{ row.dueLabel }}</td>
                   <td>{{ row.collectedLabel }}</td>
-                  <td>{{ vm.balanceMoney(row.amount) }}</td>
+                  <td class="clients-balance-pay-table__amount">
+                    <span class="clients-balance-pay-table__amount-main">{{
+                      vm.balanceMoney(row.amount)
+                    }}</span>
+                    <span [class]="vm.paymentHistoryKindMetaClass(row)">{{
+                      vm.paymentHistoryKindLabel(row)
+                    }}</span>
+                  </td>
                   <td>{{ vm.delayDaysLabel(row.delayDays) }}</td>
                   @if (vm.canWriteTrips()) {
                     <td class="clients-balance-pay-table__action-cell">
-                      @if (vm.canRevertClientCollection(row.tripId)) {
+                      @if (vm.canRevertPaymentRow(row)) {
                         <span
                           class="clients-balance-pay-table__action-tooltip"
                           [attr.data-tooltip]="
@@ -228,13 +287,7 @@
                             [attr.aria-label]="
                               'Revertir cobro de la maniobra ' + row.maneuverCode
                             "
-                            (click)="
-                              vm.openClientCollectionConfirm(
-                                'revert',
-                                row.tripId,
-                                row.maneuverCode
-                              )
-                            "
+                            (click)="vm.openPaymentRevertConfirm(row)"
                           >
                             <img
                               class="clients-balance-pay-table__revert-icon"
@@ -308,35 +361,101 @@
 <to-confirm-dialog
   titleId="clients-balance-collection-confirm-title"
   icon="warning"
-  [title]="
-    vm.collectionConfirmRequest()?.kind === 'revert'
-      ? 'Revertir cobro'
-      : 'Confirmar cobro'
-  "
+  [title]="vm.collectionConfirmTitle()"
   cancelLabel="Cancelar"
-  [confirmLabel]="
-    vm.collectionConfirmRequest()?.kind === 'revert'
-      ? 'Revertir cobro'
-      : 'Confirmar cobro'
+  [confirmLabel]="vm.collectionConfirmButtonLabel()"
+  [confirmIcon]="
+    vm.collectionConfirmRequest()?.kind === 'confirm' ? 'checkCircle' : 'undo'
   "
   confirmVariant="primary"
   [open]="vm.collectionConfirmOpen()"
   [confirmLoading]="vm.collectionConfirming()"
-  [confirmDisabled]="vm.collectionConfirming()"
+  [confirmDisabled]="vm.collectionConfirmSubmitDisabled()"
   (cancel)="vm.closeCollectionConfirm()"
   (confirm)="vm.submitCollectionConfirm()"
 >
   @if (vm.collectionConfirmRequest(); as req) {
-  <p class="clients-balance-confirm-copy">
-    @if (req.kind === 'revert') {
-      Vas a revertir el cobro de la maniobra
-      <strong>{{ req.maneuverCode }}</strong>. Dejará de contarse como ingreso
-      cobrado y volverá a saldo pendiente.
+    @if (req.kind === 'revert-payment') {
+      <p class="clients-balance-confirm-copy">
+        Vas a revertir
+        {{ req.paymentKind === 'installment' ? 'el abono' : 'la liquidación' }}
+        de <strong>{{ req.maneuverCode }}</strong>
+        @if (req.paymentAmount != null) {
+          ({{ vm.balanceMoney(req.paymentAmount) }})
+        }.
+        El saldo pendiente se actualizará; los demás pagos de la maniobra no se
+        modifican.
+      </p>
+    } @else if (req.kind === 'revert') {
+      <p class="clients-balance-confirm-copy">
+        Vas a revertir el cobro de la maniobra
+        <strong>{{ req.maneuverCode }}</strong>. Dejará de contarse como ingreso
+        cobrado y volverá a saldo pendiente.
+      </p>
     } @else {
-      Vas a confirmar el cobro de la maniobra
-      <strong>{{ req.maneuverCode }}</strong>. Se registrará como ingreso cobrado
-      en reportes y cartera.
+      <p class="clients-balance-confirm-copy">
+        Vas a liquidar el saldo pendiente de la maniobra
+        <strong>{{ req.maneuverCode }}</strong>
+        ({{ vm.balanceMoney(vm.collectionConfirmRemainingAmount()) }}). Se registrará
+        como ingreso cobrado en reportes y cartera.
+      </p>
     }
-  </p>
+    @if (req.kind === 'confirm') {
+      <p class="clients-balance-confirm-copy clients-balance-confirm-hint">
+        {{ vm.collectionConfirmPaymentDateHint() }}
+      </p>
+      <to-input
+        class="clients-balance-confirm-date"
+        label="Fecha de pago"
+        type="date"
+        [max]="vm.collectionConfirmPaymentDateMax()"
+        [(value)]="vm.collectionConfirmPaymentDate"
+      />
+    }
+  }
+</to-confirm-dialog>
+
+<to-confirm-dialog
+  titleId="clients-balance-abono-title"
+  icon="revenue"
+  title="Registrar abono"
+  cancelLabel="Cancelar"
+  confirmLabel="Registrar abono"
+  confirmIcon="checkCircle"
+  confirmVariant="primary"
+  [open]="vm.clientAbonoOpen()"
+  [confirmLoading]="vm.clientAbonoSubmitting()"
+  [confirmDisabled]="vm.clientAbonoSubmitDisabled()"
+  (cancel)="vm.closeClientAbono()"
+  (confirm)="vm.submitClientAbono()"
+>
+  @if (vm.clientAbonoRequest(); as abono) {
+    <p class="clients-balance-confirm-copy">
+      @if (abono.scope === 'trip' && abono.maneuverCode) {
+        Abono a la maniobra <strong>{{ abono.maneuverCode }}</strong>. Máximo
+        {{ vm.balanceMoney(abono.maxAmount) }} (saldo pendiente).
+      } @else {
+        El abono se aplicará a las maniobras más antiguas por vencer (FIFO). Saldo
+        total por cobrar: {{ vm.balanceMoney(abono.maxAmount) }}.
+      }
+    </p>
+    <p class="clients-balance-confirm-copy clients-balance-confirm-hint">
+      {{ vm.clientAbonoPaymentDateHint() }}
+    </p>
+    <to-input
+      class="clients-balance-confirm-date"
+      label="Monto del abono"
+      type="text"
+      [groupThousands]="true"
+      placeholder="Ej. 20,000"
+      [(value)]="vm.clientAbonoAmount"
+    />
+    <to-input
+      class="clients-balance-confirm-date"
+      label="Fecha de pago"
+      type="date"
+      [max]="vm.collectionConfirmPaymentDateMax()"
+      [(value)]="vm.clientAbonoPaymentDate"
+    />
   }
 </to-confirm-dialog>

@@ -71,6 +71,7 @@ import {
   FLEET_MAINTENANCE_TYPE_OPTIONS,
   FLEET_PAYMENT_CADENCE_OPTIONS,
   FLEET_TIRE_CONDITION_OPTIONS,
+  FLEET_TIRE_CONDITION_UI_VISIBLE,
 } from '@shared/catalogs/fleet-form-options';
 import { EXPENSE_PAYMENT_METHOD_OPTIONS } from '@shared/catalogs/expense-form-options';
 import {
@@ -342,6 +343,7 @@ export class FleetNewEquipmentDrawerComponent {
   readonly maintenanceTypeOptions = FLEET_MAINTENANCE_TYPE_OPTIONS;
 
   readonly tireOptions = FLEET_TIRE_CONDITION_OPTIONS;
+  protected readonly tireConditionUiVisible = FLEET_TIRE_CONDITION_UI_VISIBLE;
 
   readonly cadenceOptions = FLEET_PAYMENT_CADENCE_OPTIONS;
   readonly tenureCadenceOptions = FLEET_PAYMENT_CADENCE_OPTIONS;
@@ -700,7 +702,7 @@ export class FleetNewEquipmentDrawerComponent {
         maintTypeLabel,
         maintCost === undefined ? undefined : maintCost,
       ),
-      tireCondition: tireLabel,
+      ...(FLEET_TIRE_CONDITION_UI_VISIBLE ? { tireCondition: tireLabel } : {}),
       insuranceCarrierName: this.insuranceCarrierName().trim() || undefined,
       insurancePolicyNumber: this.insurancePolicyNumber().trim() || undefined,
       insurancePaymentCadence: cadenceLabel,

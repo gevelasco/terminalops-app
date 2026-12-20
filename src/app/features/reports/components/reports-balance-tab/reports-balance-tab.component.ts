@@ -185,14 +185,14 @@ export class ReportsBalanceTabComponent {
     this.currencyMx.transform(this.summary()?.maintenanceSpendInPeriod ?? 0),
   );
   readonly maintenanceSpendLegend = computed(
-    () => 'Mantenimiento, reparación y llantas en el periodo',
+    () => 'Mantenimiento, reparación en el periodo',
   );
 
   readonly provisionsValue = computed(() =>
     this.currencyMx.transform(this.summary()?.provisions ?? 0),
   );
   readonly provisionsLegend = computed(
-    () => 'Apartado automático registrado en cada maniobra',
+    () => 'Apartado automático registrado',
   );
 
   formatMoney(value: number, currency = 'MXN'): string {

@@ -59,6 +59,7 @@ import {
   FLEET_PAYMENT_CADENCE_OPTIONS,
   FLEET_SERVICE_MODALITY_OPTIONS,
   FLEET_TIRE_CONDITION_OPTIONS,
+  FLEET_TIRE_CONDITION_UI_VISIBLE,
   FLEET_TRANSPORT_TYPE_OPTIONS,
   FLEET_TRANSMISSION_SPEED_OPTIONS,
   FLEET_TRANSMISSION_TYPE_OPTIONS,
@@ -265,6 +266,7 @@ export class FleetNewUnitDrawerComponent {
   readonly maintenanceTypeOptions = FLEET_MAINTENANCE_TYPE_OPTIONS;
 
   readonly tireOptions = FLEET_TIRE_CONDITION_OPTIONS;
+  protected readonly tireConditionUiVisible = FLEET_TIRE_CONDITION_UI_VISIBLE;
 
   readonly cadenceOptions = FLEET_PAYMENT_CADENCE_OPTIONS;
   readonly insurancePaymentMethodOptions = EXPENSE_PAYMENT_METHOD_OPTIONS.filter(
@@ -723,7 +725,7 @@ export class FleetNewUnitDrawerComponent {
         maintTypeLabel,
         maintCost === undefined ? undefined : maintCost,
       ),
-      tireCondition: tireLabel,
+      ...(FLEET_TIRE_CONDITION_UI_VISIBLE ? { tireCondition: tireLabel } : {}),
       verificationPhysMechDate:
         this.physMechApplies() && !this.physEmisExemptionActive()
           ? this.verificationPhysMechDate().trim() || undefined

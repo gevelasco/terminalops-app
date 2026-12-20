@@ -7,11 +7,12 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, from, map, of, switchMap, take } from 'rxjs';
 import { SessionService } from '@core/services/state/session';
 import { APP_MODULE_CODES } from '@shared/models/app-modules.models';
 import { ToastService } from '@core/notifications/toast.service';
 import { ExpensesService } from '@services/api/expenses';
+import { UnitsService } from '@services/api/units';
 import {
   tripBitacoraEntriesSorted,
   tripIncidentPostedBy,
@@ -87,6 +88,11 @@ import { tripManeuverPaymentMethodLabel } from '@shared/catalogs/trip-client-pay
 import { tripCargoCategoryLabelMx } from '@shared/catalogs/trip-cargo-category-options';
 import { tripContainerTypeLabelMx } from '@shared/catalogs/trip-container-type-options';
 import {
+  buildTripBitacoraServicioPdfInput,
+  downloadTripBitacoraServicioPdf,
+  type TripBitacoraServicioPdfInput,
+} from '@features/trips/utils/trip-bitacora-servicio-pdf';
+import {
   Expense,
   Trip,
   TripContainerType,
@@ -125,6 +131,7 @@ export class TripsDetailDrawerFacade {
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
   private readonly expensesApi = inject(ExpensesService);
+  private readonly unitsApi = inject(UnitsService);
   readonly loadPlacesCatalog = inject(TripLoadPlacesFeatureService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -156,6 +163,13 @@ export class TripsDetailDrawerFacade {
   readonly canPostTripBitacora = computed(
     () => this.session.canPostTripBitacora() && !this.isTripFollowUpLocked(),
   );
+  /** Misma ventana que publicar en bitácora (programada, en curso o recién completada). */
+  readonly canDownloadTripBitacora = computed(() => {
+    if (!this.canPostTripBitacora()) {
+      return false;
+    }
+    return this.trip().status !== 'cancelled';
+  });
   readonly canMarkTripIncident = computed(
     () => this.session.canMarkTripIncident() && !this.isTripFollowUpLocked(),
   );
@@ -171,6 +185,7 @@ export class TripsDetailDrawerFacade {
   readonly bitacoraImageUrls = signal<ReadonlyMap<string, string>>(new Map());
   private readonly bitacoraImageLoading = new Set<string>();
   readonly bitacoraSaving = signal(false);
+  readonly bitacoraPdfGenerating = signal(false);
   readonly collectSaving = signal(false);
   readonly settlementPdfGenerating = signal(false);
   readonly cancelSubmitting = signal(false);
@@ -1322,6 +1337,8 @@ export class TripsDetailDrawerFacade {
     switch (summary.paymentStatus) {
       case 'paid':
         return `${base} maniobra-settlement__badge--paid`;
+      case 'partial':
+        return `${base} maniobra-settlement__badge--credit`;
       case 'credit_pending':
         switch (summary.creditDueUrgency) {
           case 'on_track':
@@ -1596,6 +1613,35 @@ export class TripsDetailDrawerFacade {
       return;
     }
     window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  downloadBitacoraServicioPdf(): void {
+    if (!this.canDownloadTripBitacora() || this.bitacoraPdfGenerating()) {
+      return;
+    }
+    this.bitacoraPdfGenerating.set(true);
+    const trip = this.trip();
+    const unitId = trip.unitId?.trim();
+    const unit$ = unitId
+      ? this.unitsApi.getUnitById(unitId).pipe(catchError(() => of(null)))
+      : of(null);
+    unit$
+      .pipe(
+        take(1),
+        switchMap((unit) => {
+          const input: TripBitacoraServicioPdfInput = {
+            ...buildTripBitacoraServicioPdfInput(trip, unit),
+            companyLogoDataUrl: this.session.companyLogoDataUrl(),
+          };
+          return from(downloadTripBitacoraServicioPdf(input));
+        }),
+      )
+      .subscribe({
+        error: () => {
+          this.toast.show('No se pudo generar la bitácora en PDF. Inténtalo de nuevo.', 'error');
+        },
+        complete: () => this.bitacoraPdfGenerating.set(false),
+      });
   }
 
   registerBitacoraEntry(): void {

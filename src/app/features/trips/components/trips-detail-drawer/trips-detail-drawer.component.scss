@@ -223,6 +223,19 @@
   background: color-mix(in srgb, #ea580c 8%, var(--to-color-surface));
 }
 
+.maniobra-detail__bitacora-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.maniobra-detail__bitacora-section-head .maniobra-drawer__section-title {
+  margin-bottom: 0;
+}
+
 .maniobra-detail__bitacora-images {
   display: grid;
   grid-template-columns: 1fr;

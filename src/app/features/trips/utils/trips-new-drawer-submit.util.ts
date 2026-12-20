@@ -376,60 +376,64 @@ export function buildTripsNewDrawerSubmitResult(
     ? dateTimeLocalValueToIso(snap.loadDate)
     : undefined;
   const loadPlace = includeLoadDetails ? snap.loadPlace.trim() : '';
-  const containerSlots =
-    cargoCategory === 'contenedor'
-      ? buildTripContainersPayload(
-          snap.usesDoubleContainerSlots
-            ? [
-                {
-                  containerType: snap.containerType,
-                  containerNumber: snap.containerNumber,
-                },
-                {
-                  containerType: snap.containerTypeSecondary,
-                  containerNumber: snap.containerNumberSecondary,
-                },
-              ]
-            : [
-                {
-                  containerType: snap.containerType,
-                  containerNumber: snap.containerNumber,
-                },
-              ],
-        )
-      : [];
+  const captureContainerDetails =
+    cargoCategory === 'contenedor' && includeLoadDetails;
 
-  const containerValidation = validateTripContainerNumbers(
-    snap.usesDoubleContainerSlots
-      ? [
-          {
-            containerType: snap.containerType,
-            containerNumber: snap.containerNumber,
-          },
-          {
-            containerType: snap.containerTypeSecondary,
-            containerNumber: snap.containerNumberSecondary,
-          },
-        ]
-      : [
-          {
-            containerType: snap.containerType,
-            containerNumber: snap.containerNumber,
-          },
-        ],
-  );
-  if (containerValidation) {
-    return { ok: false, message: containerValidation };
+  const containerSlots = captureContainerDetails
+    ? buildTripContainersPayload(
+        snap.usesDoubleContainerSlots
+          ? [
+              {
+                containerType: snap.containerType,
+                containerNumber: snap.containerNumber,
+              },
+              {
+                containerType: snap.containerTypeSecondary,
+                containerNumber: snap.containerNumberSecondary,
+              },
+            ]
+          : [
+              {
+                containerType: snap.containerType,
+                containerNumber: snap.containerNumber,
+              },
+            ],
+      )
+    : [];
+
+  if (captureContainerDetails) {
+    const containerValidation = validateTripContainerNumbers(
+      snap.usesDoubleContainerSlots
+        ? [
+            {
+              containerType: snap.containerType,
+              containerNumber: snap.containerNumber,
+            },
+            {
+              containerType: snap.containerTypeSecondary,
+              containerNumber: snap.containerNumberSecondary,
+            },
+          ]
+        : [
+            {
+              containerType: snap.containerType,
+              containerNumber: snap.containerNumber,
+            },
+          ],
+    );
+    if (containerValidation) {
+      return { ok: false, message: containerValidation };
+    }
   }
 
-  const primaryType: TripContainerType =
-    cargoCategory === 'contenedor'
-      ? (containerSlots.find((s) => s.slot === 1)?.containerType ??
+  const primaryType: TripContainerType = captureContainerDetails
+    ? (containerSlots.find((s) => s.slot === 1)?.containerType ??
         snap.containerType)
-      : 'na';
-  const primaryNumber =
-    containerSlots.find((s) => s.slot === 1)?.containerNumber ??
-    normalizeTripContainerNumberInput(snap.containerNumber);
+    : 'na';
+  const primaryNumber = captureContainerDetails
+    ? (containerSlots.find((s) => s.slot === 1)?.containerNumber ??
+        normalizeTripContainerNumberInput(snap.containerNumber))
+    : '';
 
   const centerId = snap.originOperationalCenterId.trim();
 

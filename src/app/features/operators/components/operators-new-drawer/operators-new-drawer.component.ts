@@ -88,6 +88,7 @@ export class OperatorsNewDrawerComponent {
   readonly saved = output<Operator>();
 
   readonly name = model('');
+  readonly alias = model('');
   readonly birthDate = model('');
   readonly curp = model('');
   readonly rfc = model('');
@@ -241,6 +242,7 @@ export class OperatorsNewDrawerComponent {
 
     const payload: Omit<Operator, 'id'> = mergeOperatorNested({
       name,
+      alias: this.alias().trim(),
       birthDate,
       curp,
       rfc,

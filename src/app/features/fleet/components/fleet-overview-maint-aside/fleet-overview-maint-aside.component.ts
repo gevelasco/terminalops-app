@@ -4,6 +4,8 @@ import {
   type FleetOverviewMaintPanelView,
 } from '@features/fleet/utils/fleet-overview-maint-panel.util';
 import type { FleetRenewalBucket } from '@features/fleet/utils/fleet-unit-table-row';
+import { FLEET_TIRE_CONDITION_UI_VISIBLE } from '@shared/catalogs/fleet-form-options';
+
 @Component({
   selector: 'app-fleet-overview-maint-aside',
   standalone: true,
@@ -14,6 +16,8 @@ import type { FleetRenewalBucket } from '@features/fleet/utils/fleet-unit-table-
 })
 export class FleetOverviewMaintAsideComponent {
   readonly panel = input.required<FleetOverviewMaintPanelView>();
+
+  protected readonly tireConditionUiVisible = FLEET_TIRE_CONDITION_UI_VISIBLE;
 
   badgeClass(bucket: FleetRenewalBucket): string {
     return fleetRenewalBadgeClass(bucket);

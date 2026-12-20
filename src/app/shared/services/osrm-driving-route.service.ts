@@ -26,6 +26,7 @@ export { isValidLatLon } from '@shared/services/lat-lon';
 const OSRM_MIN_INTERVAL_MS = 1100;
 /** v2: ya no se fuerza la ruta por casetas; invalida cachés viejas (~345 km erróneos). */
 const SESSION_CACHE_PREFIX = 'to.osrm.route.v2:';
+const OSRM_MEMORY_CACHE_MAX = 120;
 
 type QueuedOsrmJob = {
   fetch: () => Observable<OsrmDrivingRouteResult | null>;
@@ -239,6 +240,12 @@ export class OsrmDrivingRouteService {
   }
 
   private writeCache(key: string, route: OsrmDrivingRouteResult): void {
+    if (!this.memoryCache.has(key) && this.memoryCache.size >= OSRM_MEMORY_CACHE_MAX) {
+      const oldest = this.memoryCache.keys().next().value as string | undefined;
+      if (oldest) {
+        this.memoryCache.delete(oldest);
+      }
+    }
     this.memoryCache.set(key, route);
     this.writeSessionCache(key, route);
   }
@@ -278,6 +285,26 @@ export class OsrmDrivingRouteService {
       sessionStorage.setItem(SESSION_CACHE_PREFIX + key, JSON.stringify(route));
     } catch {
       /* quota / private mode */
+    }
+  }
+
+  /** Libera caché en memoria y en `sessionStorage` (logout / cambio de tenant). */
+  clearAllRouteCaches(): void {
+    this.memoryCache.clear();
+    this.inflight.clear();
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < sessionStorage.length; i += 1) {
+        const key = sessionStorage.key(i);
+        if (key?.startsWith(SESSION_CACHE_PREFIX)) {
+          keysToRemove.push(key);
+        }
+      }
+      for (const key of keysToRemove) {
+        sessionStorage.removeItem(key);
+      }
+    } catch {
+      /* private mode */
     }
   }
 }

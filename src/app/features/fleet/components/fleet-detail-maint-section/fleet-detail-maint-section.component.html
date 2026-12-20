@@ -109,50 +109,52 @@
                   }
                 </div>
               }
-              <div class="fleet-unit-detail__row">
-                <dt>Estado de llantas</dt>
-                @if (vm().editingTireCondition()) {
-                  <dd class="fleet-unit-detail__maint-km-edit">
-                    <to-select
-                      label="Condición de banda"
-                      [options]="vm().tireConditionOptions"
-                      [(value)]="vm().editTireCondition"
-                    />
-                    <div class="fleet-unit-detail__maint-km-edit-actions">
-                      <to-button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        (click)="vm().cancelEditTireCondition()"
-                      >
-                        Cancelar
-                      </to-button>
-                      <to-button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        (click)="vm().saveEditTireCondition()"
-                      >
-                        Guardar
-                      </to-button>
-                    </div>
-                  </dd>
-                } @else {
-                  <dd class="fleet-unit-detail__maint-km-display">
-                    <span>{{ vm().tireConditionDisplayLabel() }}</span>
-                    @if (vm().canEditTireCondition()) {
-                      <button
-                        type="button"
-                        class="fleet-unit-sec__edit-btn"
-                        aria-label="Editar estado de llantas"
-                        (click)="vm().startEditTireCondition()"
-                      >
-                        <to-icon name="edit" [size]="14" />
-                      </button>
-                    }
-                  </dd>
-                }
-              </div>
+              @if (tireConditionUiVisible) {
+                <div class="fleet-unit-detail__row">
+                  <dt>Estado de llantas</dt>
+                  @if (vm().editingTireCondition()) {
+                    <dd class="fleet-unit-detail__maint-km-edit">
+                      <to-select
+                        label="Condición de banda"
+                        [options]="vm().tireConditionOptions"
+                        [(value)]="vm().editTireCondition"
+                      />
+                      <div class="fleet-unit-detail__maint-km-edit-actions">
+                        <to-button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          (click)="vm().cancelEditTireCondition()"
+                        >
+                          Cancelar
+                        </to-button>
+                        <to-button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          (click)="vm().saveEditTireCondition()"
+                        >
+                          Guardar
+                        </to-button>
+                      </div>
+                    </dd>
+                  } @else {
+                    <dd class="fleet-unit-detail__maint-km-display">
+                      <span>{{ vm().tireConditionDisplayLabel() }}</span>
+                      @if (vm().canEditTireCondition()) {
+                        <button
+                          type="button"
+                          class="fleet-unit-sec__edit-btn"
+                          aria-label="Editar estado de llantas"
+                          (click)="vm().startEditTireCondition()"
+                        >
+                          <to-icon name="edit" [size]="14" />
+                        </button>
+                      }
+                    </dd>
+                  }
+                </div>
+              }
             </dl>
             <div class="fleet-unit-detail__maint-history-block">
               <div class="fleet-unit-detail__maint-section-header">

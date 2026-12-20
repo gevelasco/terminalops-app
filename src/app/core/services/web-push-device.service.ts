@@ -17,6 +17,7 @@ export class WebPushDeviceService {
   private readonly api = inject(PushSubscriptionsApiService);
   private readonly router = inject(Router);
   private clickNavBound = false;
+  private pushMessageBound = false;
 
   /** true si este navegador tiene suscripción Push activa registrada. */
   readonly enabledOnThisDevice = signal(false);
@@ -32,6 +33,19 @@ export class WebPushDeviceService {
    * Escucha clicks de notificaciones Push (PWA / SW activo).
    * Idempotente; seguro llamar desde el shell.
    */
+  /** Sincroniza badge de campana cuando llega push con la app abierta. */
+  bindPushMessageBadgeRefresh(onMessage: () => void): void {
+    if (
+      this.pushMessageBound ||
+      !environment.production ||
+      !this.swPush.isEnabled
+    ) {
+      return;
+    }
+    this.pushMessageBound = true;
+    this.swPush.messages.subscribe(() => onMessage());
+  }
+
   bindNotificationClicks(): void {
     if (this.clickNavBound || !environment.production || !this.swPush.isEnabled) {
       return;

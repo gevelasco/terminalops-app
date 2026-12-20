@@ -10,6 +10,7 @@ import {
   canAccessModule,
   canViewAccount,
 } from '@shared/utils/access-control';
+import { isMobileViewport } from '@shared/utils/viewport';
 
 /** Acceso a Comercial si hay lectura en Clientes y/o Tarifas. */
 export const comercialAccessGuard: CanActivateFn = () => {

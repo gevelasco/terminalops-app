@@ -95,6 +95,8 @@ export interface AppNavItem {
   label: string;
   module: AppModuleCode;
   placement: 'main' | 'bottom';
+  /** Oculto en navegación móvil (≤767px); la ruta puede bloquearse con guard. */
+  desktopOnly?: boolean;
 }
 
 export const APP_NAV_ITEMS: readonly AppNavItem[] = [

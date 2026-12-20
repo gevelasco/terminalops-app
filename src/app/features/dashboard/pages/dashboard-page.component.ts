@@ -14,9 +14,8 @@ import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
 import { finalize, map } from 'rxjs/operators';
 import { ClientsService } from '@services/api/clients';
 import { DashboardService } from '@services/api/dashboard';
-import { CompaniesService } from '@services/api/companies';
-import { ExpensesService } from '@services/api/expenses';
 import { ReportsService } from '@services/api/reports';
+import { CompaniesService } from '@services/api/companies';
 import { TripsService } from '@services/api/trips';
 import { ToastService } from '@core/notifications/toast.service';
 import { SessionService } from '@core/services/state/session';
@@ -90,9 +89,8 @@ export class DashboardPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly dashboardApi = inject(DashboardService);
   private readonly clientsApi = inject(ClientsService);
-  private readonly companiesApi = inject(CompaniesService);
-  private readonly expensesApi = inject(ExpensesService);
   private readonly reportsApi = inject(ReportsService);
+  private readonly companiesApi = inject(CompaniesService);
   private readonly tripsApi = inject(TripsService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
@@ -137,6 +135,7 @@ export class DashboardPageComponent {
         companyId,
         financial: this.showFinancialInsights(),
         clientCollections: this.canReadClientCollections(),
+        reportsForCollections: this.canReadReportsForCollections(),
       };
     },
     loader: async ({ request }) => {
@@ -154,7 +153,7 @@ export class DashboardPageComponent {
             ? of([] as DashboardUpcomingDepartureRow[])
             : this.loadUpcomingDepartures(),
           clientTransactions: request.clientCollections
-            ? this.loadClientTransactions()
+            ? this.loadClientTransactions(request.reportsForCollections)
             : of([] as DashboardClientTransactionRow[]),
         }).pipe(
           catchError(() =>
@@ -190,12 +189,12 @@ export class DashboardPageComponent {
   readonly clientTransactions = computed(
     () => this.pageResource.value()?.clientTransactions ?? [],
   );
-  readonly clientTransactionsSubtitle = computed(
-    () => 'Últimos 30 días · ingresos confirmados y cartera por cobrar',
+  readonly clientTransactionsSubtitle = computed(() =>
+    this.canReadReportsForCollections()
+      ? 'Últimos 30 días · abonos y cobros registrados, y cartera por cobrar'
+      : 'Cartera por cobrar (cobros del periodo requieren acceso a Reportes)',
   );
-  readonly showUpcomingPayments = computed(
-    () => this.showFinancialInsights() && this.upcomingPayments().length > 0,
-  );
+  readonly showUpcomingPayments = computed(() => this.showFinancialInsights());
   readonly showUpcomingDepartures = computed(() => !this.showFinancialInsights());
   readonly showAsideList = computed(
     () => this.showUpcomingPayments() || this.showUpcomingDepartures(),
@@ -469,11 +468,8 @@ export class DashboardPageComponent {
 
   private loadUpcomingPayments() {
     const range = dashboardUpcomingPaymentsRange();
-    return this.expensesApi
-      .getAllExpensesCalendarItems({
-        from: range.fetchFrom,
-        to: range.to,
-      })
+    return this.dashboardApi
+      .getUpcomingPaymentCalendarItems(range.fetchFrom, range.to)
       .pipe(
         map((items) => buildDashboardUpcomingPayments(items, range)),
         catchError(() => of([] as DashboardUpcomingPaymentRow[])),
@@ -487,37 +483,19 @@ export class DashboardPageComponent {
     );
   }
 
-  private loadClientTransactions() {
+  private loadClientTransactions(reportsForCollections: boolean) {
     const range = dashboardClientTransactionsRange();
-    const fromParts = range.from.split('-').map(Number);
-    const toParts = range.to.split('-').map(Number);
-    const filter = {
-      fromMonth: fromParts[1] ?? 1,
-      fromYear: fromParts[0] ?? 2026,
-      toMonth: toParts[1] ?? 1,
-      toYear: toParts[0] ?? 2026,
-      from: range.from,
-      to: range.to,
-      clientIds: [] as string[],
-      clientPaymentMethods: [] as [],
-    };
-    const balance$ = this.canReadReportsForCollections()
-      ? this.reportsApi.getBalance(filter).pipe(catchError(() => of(null)))
-      : of(null);
-
-    return forkJoin({
-      overview: this.clientsApi
-        .getClientsBalanceOverview()
-        .pipe(catchError(() => of({ asOf: '', items: [] }))),
-      balance: balance$,
-    }).pipe(
-      map(({ overview, balance }) =>
-        buildDashboardClientTransactions(
-          overview.items ?? [],
-          balance?.insights.dailyActivity ?? [],
-          range,
-        ),
+    const overview$ = this.clientsApi.getClientsBalanceOverview();
+    const activity$ = reportsForCollections
+      ? this.reportsApi
+          .getBalanceCollectionActivity({ from: range.from, to: range.to })
+          .pipe(catchError(() => of([])))
+      : of([]);
+    return forkJoin({ overview: overview$, activity: activity$ }).pipe(
+      map(({ overview, activity }) =>
+        buildDashboardClientTransactions(overview.items ?? [], activity, range),
       ),
+      catchError(() => of([] as DashboardClientTransactionRow[])),
     );
   }
 

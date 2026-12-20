@@ -2,15 +2,10 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { ClientsService } from '@services/api/clients';
 import { OperatorsService } from '@services/api/operators';
 import { UnitsService } from '@services/api/units';
-import { ExpensesService } from '@services/api/expenses';
 import type { Client } from '@shared/models/client.models';
-import type { Expense, Operator, Unit } from '@shared/models/logistics.models';
-import {
-  buildFleetCoverageExpensesListParams,
-  fleetCoverageExpensesQueryRange,
-} from '@features/fleet/utils/fleet-coverage-expenses.util';
+import type { Operator, Unit } from '@shared/models/logistics.models';
 import { createRequestGeneration } from '@shared/utils/request-generation';
-import { catchError, finalize, forkJoin, map, of, Subscription } from 'rxjs';
+import { catchError, finalize, map, of, Subscription } from 'rxjs';
 
 type UnitCatalogFilter = {
   operationType?: string;
@@ -29,13 +24,11 @@ export class TripsFormCatalogService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly clientsApi = inject(ClientsService);
   private readonly unitsApi = inject(UnitsService);
-  private readonly expensesApi = inject(ExpensesService);
   private readonly operatorsApi = inject(OperatorsService);
   private readonly requestGen = createRequestGeneration();
 
   private readonly _clients = signal<readonly Client[]>([]);
   private readonly _units = signal<readonly Unit[]>([]);
-  private readonly _fleetCoverageExpenses = signal<readonly Expense[]>([]);
   private readonly _operators = signal<readonly Operator[]>([]);
   private readonly _clientsLoading = signal(false);
   private readonly _fleetLoading = signal(false);
@@ -50,12 +43,9 @@ export class TripsFormCatalogService {
   private operatorsFilterKey = '';
   private operatorsSub: Subscription | null = null;
   private readonly loadSubs: Subscription[] = [];
-  private complianceSub: Subscription | null = null;
-  private complianceKey = '';
 
   readonly clients = this._clients.asReadonly();
   readonly units = this._units.asReadonly();
-  readonly fleetCoverageExpenses = this._fleetCoverageExpenses.asReadonly();
   readonly operators = this._operators.asReadonly();
   readonly clientsLoading = this._clientsLoading.asReadonly();
   readonly fleetLoading = this._fleetLoading.asReadonly();
@@ -65,7 +55,10 @@ export class TripsFormCatalogService {
     this.destroyRef.onDestroy(() => this.dispose());
   }
 
-  /** Clientes; se dispara cuando el usuario escribe ≥3 caracteres en el autocomplete. */
+  /**
+   * Autocomplete: solo id + nombre (`GET …/clients/picker`).
+   * El expediente completo (entregas, pago) se pide al elegir cliente en el drawer.
+   */
   ensureClientsLoaded(): void {
     if (this.disposed || this.clientsStarted) {
       return;
@@ -75,8 +68,9 @@ export class TripsFormCatalogService {
     this._clientsLoading.set(true);
     this.loadSubs.push(
       this.clientsApi
-        .getClientsList()
+        .getClientPickerOptions()
         .pipe(
+          map((rows) => rows.map((r) => ({ id: r.id, name: r.name }) satisfies Client)),
           catchError(() => of([] as Client[])),
           finalize(() => {
             if (this.requestGen.isCurrent(requestId)) {
@@ -205,75 +199,6 @@ export class TripsFormCatalogService {
       });
   }
 
-  /**
-   * Gastos de seguro/GPS solo para la unidad y remolques seleccionados (iconos de cumplimiento).
-   */
-  ensureComplianceExpenses(unitId: string, equipmentIds: readonly string[]): void {
-    if (this.disposed) {
-      return;
-    }
-    const uid = unitId.trim();
-    const eqIds = [
-      ...new Set(equipmentIds.map((id) => id.trim()).filter(Boolean)),
-    ].sort();
-    const key = `${uid}|${eqIds.join(',')}`;
-    if (key === this.complianceKey) {
-      return;
-    }
-    this.complianceKey = key;
-    this.complianceSub?.unsubscribe();
-    if (!uid && eqIds.length === 0) {
-      this._fleetCoverageExpenses.set([]);
-      return;
-    }
-
-    const range = fleetCoverageExpensesQueryRange();
-    const requests = [];
-    if (uid) {
-      requests.push(
-        this.expensesApi
-          .getAllExpenses(
-            buildFleetCoverageExpensesListParams(
-              { resource: 'unit', unitId: uid },
-              'insurance',
-              range,
-            ),
-          )
-          .pipe(catchError(() => of([] as Expense[]))),
-        this.expensesApi
-          .getAllExpenses(
-            buildFleetCoverageExpensesListParams({ resource: 'unit', unitId: uid }, 'gps', range),
-          )
-          .pipe(catchError(() => of([] as Expense[]))),
-      );
-    }
-    for (const equipmentId of eqIds) {
-      requests.push(
-        this.expensesApi
-          .getAllExpenses(
-            buildFleetCoverageExpensesListParams(
-              { resource: 'equipment', equipmentId },
-              'insurance',
-              range,
-            ),
-          )
-          .pipe(catchError(() => of([] as Expense[]))),
-      );
-    }
-    if (requests.length === 0) {
-      this._fleetCoverageExpenses.set([]);
-      return;
-    }
-
-    this.complianceSub = forkJoin(requests)
-      .pipe(map((chunks) => chunks.flat()))
-      .subscribe((rows) => {
-        if (!this.disposed) {
-          this._fleetCoverageExpenses.set(rows);
-        }
-      });
-  }
-
   private canApplyResponse(requestId: number): boolean {
     return !this.disposed && this.requestGen.isCurrent(requestId);
   }
@@ -281,9 +206,7 @@ export class TripsFormCatalogService {
   private clearCatalogSignals(): void {
     this._clients.set([]);
     this._units.set([]);
-    this._fleetCoverageExpenses.set([]);
     this._operators.set([]);
-    this.complianceKey = '';
   }
 
   /** Destrucción terminal al salir del feature (no reutilizar instancia). */
@@ -301,8 +224,6 @@ export class TripsFormCatalogService {
     this.fleetSub = null;
     this.operatorsSub?.unsubscribe();
     this.operatorsSub = null;
-    this.complianceSub?.unsubscribe();
-    this.complianceSub = null;
     this.clearCatalogSignals();
     this._clientsLoading.set(false);
     this._fleetLoading.set(false);

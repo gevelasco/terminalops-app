@@ -7,6 +7,13 @@ export const MOBILE_VIEWPORT_QUERY = '(max-width: 767px)';
  * Signal reactiva que indica si el viewport es mobile.
  * Debe llamarse en contexto de inyección (inicializador de campo o constructor).
  */
+export function isMobileViewport(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  return window.matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+}
+
 export function injectIsMobileViewport(): Signal<boolean> {
   const query = window.matchMedia(MOBILE_VIEWPORT_QUERY);
   const isMobile = signal(query.matches);

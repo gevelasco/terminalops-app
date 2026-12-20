@@ -49,6 +49,13 @@
   color: var(--to-color-text-muted);
 }
 
+.clients-contact-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
 .clients-contact-scroll {
   overflow-x: auto;
   margin-top: 0.5rem;

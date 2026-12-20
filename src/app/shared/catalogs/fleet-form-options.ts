@@ -46,6 +46,9 @@ export const FLEET_MAINT_SCHEDULE_NEXT_MODE_OPTIONS: ToSelectOption[] = [
   { value: 'km', label: 'Por kilómetros' },
 ];
 
+/** Muestra «Estado de llantas» en ficha, cards, drawers e importación. */
+export const FLEET_TIRE_CONDITION_UI_VISIBLE = false;
+
 /** Condición de banda de rodado (ficha técnica). */
 export const FLEET_TIRE_CONDITION_OPTIONS: ToSelectOption[] = [
   {

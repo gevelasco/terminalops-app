@@ -8,6 +8,7 @@ import {
 } from '@shared/models/destination-rate-scope';
 import { findDestinationRateByRoute } from '@features/clients/utils/find-destination-rate-by-postal-code';
 import { parseMexicanCityMunicipalityLine } from '@features/clients/utils/destination-rate-state-resolve.util';
+import { normalizeMexicanStateKey } from '@shared/utils/mexico-state-display.util';
 
 export type ClientDeliveryRouteLinkPreview =
   | 'idle'
@@ -36,6 +37,18 @@ export function isClientDeliveryRouteLookupReady(params: {
     );
   }
   return (params.stateName ?? '').trim() !== '';
+}
+
+function statePlaceKeysMatch(a: string, b: string): boolean {
+  const ka = normalizePlaceKey(a);
+  const kb = normalizePlaceKey(b);
+  if (ka && kb && ka === kb) {
+    return true;
+  }
+  return (
+    normalizeMexicanStateKey(a).length > 0 &&
+    normalizeMexicanStateKey(a) === normalizeMexicanStateKey(b)
+  );
 }
 
 function deliveryMunicipalityState(params: {
@@ -98,7 +111,7 @@ export function findDestinationRatesByDestination(
     return rates.filter(
       (rate) =>
         (rate.destinationScope ?? 'postal_code') === 'municipality' &&
-        normalizePlaceKey(rate.stateName ?? '') === normalizePlaceKey(stateName) &&
+        statePlaceKeysMatch(rate.stateName ?? '', stateName) &&
         normalizePlaceKey(rate.municipalityName ?? '') ===
           normalizePlaceKey(municipalityName),
     );
@@ -110,7 +123,7 @@ export function findDestinationRatesByDestination(
   return rates.filter(
     (rate) =>
       (rate.destinationScope ?? 'postal_code') === 'state' &&
-      normalizePlaceKey(rate.stateName ?? '') === normalizePlaceKey(stateName),
+      statePlaceKeysMatch(rate.stateName ?? '', stateName),
   );
 }
 
@@ -159,14 +172,16 @@ export function resolveClientDeliveryRoutePreview(
   return { rateId: null, matches };
 }
 
+export type ClientDeliveryRouteTableStatus = 'linked' | 'unpriced' | 'none';
+
 export function clientDeliveryRouteLinkTitle(
   status: ClientDeliveryRouteLinkPreview,
 ): string | null {
   switch (status) {
     case 'linked':
-      return 'Ruta tarifada disponible';
+      return 'Tarifa disponible';
     case 'unpriced':
-      return 'Ruta sin tarifa (pendiente de configuración)';
+      return 'Sin tarifa';
     case 'checking':
       return 'Verificando ruta…';
     default:
@@ -174,29 +189,39 @@ export function clientDeliveryRouteLinkTitle(
   }
 }
 
-export function clientDeliveryRouteStatusLabel(
+export function clientDeliveryRouteShortLabel(
+  status: ClientDeliveryRouteTableStatus,
+): string | null {
+  switch (status) {
+    case 'linked':
+      return 'Tarifa disponible';
+    case 'unpriced':
+      return 'Sin tarifa';
+    default:
+      return null;
+  }
+}
+
+export function clientDeliveryRouteTableStatus(
   delivery: ClientDelivery,
   options?: {
     scope?: DestinationRateScope | string | null;
     rates?: readonly DestinationRate[];
     primaryOriginCenterId?: string | null;
   },
-): string {
+): ClientDeliveryRouteTableStatus {
   const hasPlace =
     !!delivery.postalCode?.trim() ||
     !!delivery.cityMunicipality?.trim() ||
     !!delivery.locality?.trim();
   if (!hasPlace) {
-    return '—';
+    return 'none';
   }
   if (delivery.destinationRateId) {
-    return clientDeliveryRouteLinkTitle('linked') ?? 'Ruta tarifada disponible';
+    return 'linked';
   }
   if (delivery.isUnpricedRoute) {
-    return (
-      clientDeliveryRouteLinkTitle('unpriced') ??
-      'Ruta sin tarifa (pendiente de configuración)'
-    );
+    return 'unpriced';
   }
 
   const rates = options?.rates;
@@ -215,7 +240,7 @@ export function clientDeliveryRouteStatusLabel(
       primaryOriginCenterId: options?.primaryOriginCenterId ?? null,
     });
     if (preview.rateId || preview.matches.length > 0) {
-      return clientDeliveryRouteLinkTitle('linked') ?? 'Ruta tarifada disponible';
+      return 'linked';
     }
     if (
       isClientDeliveryRouteLookupReady({
@@ -226,13 +251,23 @@ export function clientDeliveryRouteStatusLabel(
         stateName: place.stateName,
       })
     ) {
-      return (
-        clientDeliveryRouteLinkTitle('unpriced') ??
-        'Ruta sin tarifa (pendiente de configuración)'
-      );
+      return 'unpriced';
     }
   }
-  return '—';
+  return 'none';
+}
+
+/** @deprecated Prefer `clientDeliveryRouteTableStatus` + `clientDeliveryRouteShortLabel`. */
+export function clientDeliveryRouteStatusLabel(
+  delivery: ClientDelivery,
+  options?: {
+    scope?: DestinationRateScope | string | null;
+    rates?: readonly DestinationRate[];
+    primaryOriginCenterId?: string | null;
+  },
+): string {
+  const status = clientDeliveryRouteTableStatus(delivery, options);
+  return clientDeliveryRouteShortLabel(status) ?? '—';
 }
 
 export function clientDeliveryRouteLinkHint(

@@ -110,6 +110,7 @@ export class OperatorsService {
     tripId: string,
     periodFrom?: string,
     periodTo?: string,
+    paidAt?: string,
   ): Observable<OperatorOperationSummary> {
     const params: Record<string, string> = {};
     if (periodFrom?.trim()) {
@@ -118,10 +119,15 @@ export class OperatorsService {
     if (periodTo?.trim()) {
       params['to'] = periodTo.trim();
     }
+    const body: { paidAt?: string } = {};
+    const at = paidAt?.trim();
+    if (at) {
+      body.paidAt = at;
+    }
     return this.http
       .post<Record<string, unknown>>(
         resourceByIdUrl('operators', operatorId, `trips/${tripId}/confirm-payment`),
-        {},
+        body,
         { params },
       )
       .pipe(map((r) => mapApiOperatorOperationSummary(r)));

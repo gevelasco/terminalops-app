@@ -151,6 +151,8 @@ export function buildDashboardClientTransactions(
         continue;
       }
       const label = event.label.trim() || 'Cobro';
+      const isAbono =
+        event.incomeSubtype === 'installment' || label.includes('· abono');
       rows.push({
         id: `in:${dateYmd}:${eventIndex}:${label}`,
         kind: 'collected',
@@ -159,9 +161,9 @@ export function buildDashboardClientTransactions(
         amount: event.amount,
         dateYmd,
         dateLabel: compactDateLabel(dateYmd),
-        statusLabel: 'Confirmado',
+        statusLabel: isAbono ? 'Abono recibido' : 'Cobro confirmado',
         overdueDays: 0,
-        icon: 'checkCircle',
+        icon: isAbono ? 'revenue' : 'checkCircle',
       });
     }
   }

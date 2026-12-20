@@ -125,6 +125,10 @@ export class ManiobraRouteMapComponent implements AfterViewInit, OnDestroy {
 
       const subs: Subscription[] = [];
       for (const pair of pairs) {
+        const needsFetch = pair.tripIds.some((id) => !this.routeGeometries().has(id));
+        if (!needsFetch) {
+          continue;
+        }
         const request$ =
           pair.points.length > 2
             ? this.osrm.drivingRouteThrough(pair.points)

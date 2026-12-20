@@ -95,6 +95,13 @@ export interface ExpenseCalendarItem {
   statusLabel: string;
   expenseId?: number;
   expense?: Expense;
+  /** Proyección calendario / upcoming-payments cuando no viene `expense` anidado. */
+  kind?: string;
+  description?: string;
+  relatedUnitLabel?: string;
+  relatedEquipmentLabel?: string;
+  relatedOperatorLabel?: string;
+  fleetRelationLabel?: string;
 }
 
 export interface ExpenseCalendarMarker {

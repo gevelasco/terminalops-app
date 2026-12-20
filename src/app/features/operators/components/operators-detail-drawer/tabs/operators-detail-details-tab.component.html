@@ -46,6 +46,7 @@
               >
             }
             <p class="operators-detail-photo__name">{{ vm.operator().name }}</p>
+            <p class="operators-detail-photo__alias">{{ vm.operatorAliasLabel() || '—' }}</p>
           </div>
           <dl
             class="fleet-unit-detail__dl fleet-unit-detail__dl--ficha-desktop-cols"
@@ -109,6 +110,7 @@
               layout="edit"
               [licenseTypeOptions]="vm.licenseTypeOptions"
               [(fullName)]="vm.editName"
+              [(alias)]="vm.editAlias"
               [(birthDate)]="vm.editBirthDate"
               [(curp)]="vm.editCurp"
               [(rfc)]="vm.editRfc"

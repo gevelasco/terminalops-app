@@ -45,19 +45,36 @@ export function isTripBillableForReporting(t: Trip): boolean {
   return false;
 }
 
-export function isTripClientCollected(t: Trip): boolean {
-  const at = t.clientCollectedAt;
-  return typeof at === 'string' && at.trim().length > 0;
-}
-
-/** Ingreso efectivo: cobro confirmado en el periodo. */
-export function tripCollectedRevenue(t: Trip): number {
+export function tripCollectedAmount(t: Trip): number {
+  if (!isTripBillableForReporting(t)) {
+    return 0;
+  }
+  const fromApi = t.clientCollectedAmount;
+  if (typeof fromApi === 'number' && Number.isFinite(fromApi) && fromApi > 0) {
+    return Math.min(tripRevenue(t), fromApi);
+  }
   return isTripClientCollected(t) ? tripRevenue(t) : 0;
 }
 
-/** Por cobrar: cobro pactado aún no confirmado. */
+export function isTripClientCollected(t: Trip): boolean {
+  const charge = tripRevenue(t);
+  if (charge <= 0) {
+    return false;
+  }
+  return tripCollectedAmount(t) >= charge - 0.004;
+}
+
+/** Ingreso ya registrado (abonos + liquidaciones). */
+export function tripCollectedRevenue(t: Trip): number {
+  return tripCollectedAmount(t);
+}
+
+/** Saldo pendiente de cobro a cliente. */
 export function tripCreditReceivable(t: Trip): number {
-  return isTripBillableForReporting(t) && !isTripClientCollected(t) ? tripRevenue(t) : 0;
+  if (!isTripBillableForReporting(t)) {
+    return 0;
+  }
+  return Math.max(0, Math.round((tripRevenue(t) - tripCollectedAmount(t)) * 100) / 100);
 }
 
 export function tripDiesel(t: Trip): number {

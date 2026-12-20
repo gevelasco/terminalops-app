@@ -286,7 +286,7 @@
                       [attr.aria-label]="
                         'Confirmar pago de la maniobra ' + row.maneuverCode
                       "
-                      (click)="vm.confirmOperatorPayment(row.tripId)"
+                      (click)="vm.openOperatorPaymentConfirm(row)"
                     >
                       <to-icon name="checkCircle" [size]="16" />
                     </button>
@@ -455,3 +455,37 @@
     }
   }
 }
+
+<to-confirm-dialog
+  titleId="operators-payment-confirm-title"
+  icon="warning"
+  title="Confirmar pago al operador"
+  cancelLabel="Cancelar"
+  confirmLabel="Confirmar pago"
+  confirmIcon="checkCircle"
+  confirmVariant="primary"
+  [open]="vm.operatorPaymentConfirmOpen()"
+  [confirmLoading]="vm.paymentConfirming()"
+  [confirmDisabled]="vm.operatorPaymentConfirmSubmitDisabled()"
+  (cancel)="vm.closeOperatorPaymentConfirm()"
+  (confirm)="vm.submitOperatorPaymentConfirm()"
+>
+  @if (vm.operatorPaymentConfirmRequest(); as req) {
+    <p class="operators-op-confirm-copy">
+      Vas a confirmar el pago de la maniobra
+      <strong>{{ req.maneuverCode }}</strong> por
+      {{ vm.operationMoney(req.balance) }}. Se registrará en gastos con la fecha
+      de pago que indiques.
+    </p>
+    <p class="operators-op-confirm-copy operators-op-confirm-hint">
+      {{ vm.operatorPaymentConfirmDateHint() }}
+    </p>
+    <to-input
+      class="operators-op-confirm-date"
+      label="Fecha de pago"
+      type="date"
+      [max]="vm.operatorPaymentConfirmDateMax()"
+      [(value)]="vm.operatorPaymentConfirmDate"
+    />
+  }
+</to-confirm-dialog>

@@ -227,6 +227,7 @@ export function mapApiOperator(row: Record<string, unknown>): Operator {
   return {
     id: resourceIdKey(row['id']),
     name: String(row['name']),
+    alias: String(row['alias'] ?? '').trim(),
     photoDataUrl:
       typeof row['photoDataUrl'] === 'string' ? row['photoDataUrl'] : undefined,
     hasPhoto:
@@ -681,6 +682,7 @@ export function mapApiTrip(row: Record<string, unknown>): Trip {
       row['hasIncident'] === true ||
       (incidents ?? []).some((inc) => inc.isIncident === true),
     tripDocuments: mapApiTripDocuments(row['tripDocuments']),
+    clientCollectedAmount: mapOptionalAmount(row['clientCollectedAmount']) ?? undefined,
   };
   // Drop legacy API keys if still present on the wire.
   const ghost = mapped as Trip & Record<string, unknown>;

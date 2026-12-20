@@ -210,4 +210,29 @@ export class ClientsService {
       { params },
     );
   }
+
+  postClientPayment(
+    clientId: string,
+    payload: { amount: number; paidAt?: string; tripId?: string },
+  ): Observable<{
+    allocations: Array<{ tripId: string; maneuverCode: string; amount: number }>;
+  }> {
+    const companyId = requireCompanyId(this.session.companyId());
+    const id = clientId.trim();
+    return this.http.post<{
+      allocations: Array<{ tripId: string; maneuverCode: string; amount: number }>;
+    }>(companyResourceUrl(companyId, `clients/${id}/client-payments`), payload);
+  }
+
+  deleteClientPayment(
+    clientId: string,
+    paymentId: string,
+  ): Observable<{ tripId: string; maneuverCode: string; amount: number }> {
+    const companyId = requireCompanyId(this.session.companyId());
+    const id = clientId.trim();
+    const payId = paymentId.trim();
+    return this.http.delete<{ tripId: string; maneuverCode: string; amount: number }>(
+      companyResourceUrl(companyId, `clients/${id}/client-payments/${payId}`),
+    );
+  }
 }

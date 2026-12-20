@@ -8,6 +8,7 @@ import { ThemeService } from '@core/services/state/theme';
 import { UserPreferencesStore } from '@core/services/state/user-preferences';
 import { UserProfileStore } from '@core/services/state/user-profile';
 import { PlanEntitlementService } from '@shared/billing/plan-entitlement.service';
+import { OsrmDrivingRouteService } from '@shared/services/osrm-driving-route.service';
 import {
   NotificationsUnreadStore,
   restoreNotifLastSeen,
@@ -26,6 +27,7 @@ export class LogoutService {
   private readonly clientsApi = inject(ClientsService);
   private readonly planEntitlements = inject(PlanEntitlementService);
   private readonly notificationsUnread = inject(NotificationsUnreadStore);
+  private readonly osrmRoutes = inject(OsrmDrivingRouteService);
 
   clearClientState(): void {
     const notifLastSeen = snapshotNotifLastSeen();
@@ -33,6 +35,7 @@ export class LogoutService {
     this.notificationsUnread.stop();
     this.operationalTrips.clearOnLogout();
     this.clientsApi.invalidateClientPickerCache();
+    this.osrmRoutes.clearAllRouteCaches();
     this.planEntitlements.reset();
 
     this.session.clearSession();

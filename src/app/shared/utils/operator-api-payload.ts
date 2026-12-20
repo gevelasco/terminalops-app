@@ -66,6 +66,7 @@ export function buildOperatorWritePayload(
 ): Record<string, unknown> {
   return {
     name: operator.name,
+    alias: operator.alias?.trim() || null,
     isActive: operator.isActive !== false,
     birthDate: operator.birthDate,
     curp: operator.curp,

@@ -35,6 +35,28 @@ export function normalizeContacts(list: ClientContactPerson[]): ClientContactPer
     .filter((c) => c.name.length > 0);
 }
 
+function contactCompareKey(c: ClientContactPerson): string {
+  const n = normalizeContacts([c])[0];
+  if (!n) {
+    return '';
+  }
+  return [n.name, n.role ?? '', n.phone ?? '', n.email ?? ''].join('\u0000');
+}
+
+/** Compara listas como las persiste el API (nombre, cargo, tel, correo), sin ids ni orden. */
+export function clientContactsEqual(
+  a: readonly ClientContactPerson[],
+  b: readonly ClientContactPerson[],
+): boolean {
+  const keys = (list: readonly ClientContactPerson[]) =>
+    normalizeContacts([...list])
+      .map(contactCompareKey)
+      .sort();
+  const left = keys(a);
+  const right = keys(b);
+  return left.length === right.length && left.every((key, i) => key === right[i]);
+}
+
 function deliveryWriteBody(delivery: ClientDelivery): Record<string, unknown> {
   return {
     ...(delivery.postalCode ? { postalCode: delivery.postalCode } : {}),
@@ -112,6 +134,42 @@ export function buildClientDeliveryPayload(params: {
       : {}),
     ...(params.isUnpricedRoute ? { isUnpricedRoute: true } : {}),
   };
+}
+
+/** Ubicación sin exigir coords (p. ej. alta desde maniobra con ruta ya resuelta). */
+export function validateClientDeliveryLocation(params: {
+  scope?: 'postal_code' | 'municipality' | 'state';
+  postalCode: string;
+  cityMunicipality?: string;
+  locality: string;
+  settlementConsId: string;
+  municipalityName?: string;
+  stateName?: string;
+}): string | null {
+  const scope = params.scope ?? 'postal_code';
+  const municipalityName = (params.municipalityName ?? '').trim();
+  const stateName = (params.stateName ?? '').trim();
+  const cityMunicipality = (params.cityMunicipality ?? '').trim();
+
+  if (scope === 'postal_code') {
+    const cp = params.postalCode.trim();
+    if (cp.length !== 5) {
+      return 'El código postal de destino debe tener 5 dígitos.';
+    }
+    if (!params.settlementConsId.trim() && !params.locality.trim()) {
+      return 'Elige la localidad de destino.';
+    }
+    if (!cityMunicipality) {
+      return 'Espera a que se complete la ciudad / municipio de destino.';
+    }
+  } else if (scope === 'municipality') {
+    if (!municipalityName || !stateName) {
+      return 'Indica municipio y estado del nuevo destino.';
+    }
+  } else if (!stateName) {
+    return 'Indica el estado del nuevo destino.';
+  }
+  return null;
 }
 
 export function validateClientDelivery(params: {

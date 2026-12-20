@@ -32,6 +32,7 @@ import {
 import { WebPushDeviceService } from '@core/services/web-push-device.service';
 import { APP_NAV_ITEMS } from '@shared/models/app-modules.models';
 import { roleDisplayLabel, visibleNavItems } from '@shared/utils/access-control';
+import { injectIsMobileViewport } from '@shared/utils/viewport';
 
 @Component({
   selector: 'app-shell',
@@ -58,6 +59,7 @@ export class ShellComponent implements OnDestroy {
   private readonly webPush = inject(WebPushDeviceService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly isMobileViewport = injectIsMobileViewport();
 
   readonly profileDrawerOpen = signal(false);
   readonly notificationsDrawerOpen = signal(false);
@@ -121,6 +123,7 @@ export class ShellComponent implements OnDestroy {
     visibleNavItems(this.session.allowedModules(), 'main', APP_NAV_ITEMS, {
       role: this.session.role(),
       grants: this.session.moduleGrants(),
+      isMobileViewport: this.isMobileViewport(),
     }),
   );
 
@@ -128,6 +131,7 @@ export class ShellComponent implements OnDestroy {
     visibleNavItems(this.session.allowedModules(), 'bottom', APP_NAV_ITEMS, {
       role: this.session.role(),
       grants: this.session.moduleGrants(),
+      isMobileViewport: this.isMobileViewport(),
     }),
   );
 
@@ -175,6 +179,7 @@ export class ShellComponent implements OnDestroy {
     this.notificationsUnread.start();
     this.sessionLifecycle.start();
     this.webPush.bindNotificationClicks();
+    this.webPush.bindPushMessageBadgeRefresh(() => this.notificationsUnread.refresh());
     this.router.events
       .pipe(
         filter((e): e is NavigationEnd => e instanceof NavigationEnd),

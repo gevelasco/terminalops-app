@@ -177,10 +177,15 @@ export class DestinationRatePlaceComboboxComponent {
     // Solo reacciona a `value`: si también lee inputText, cada tecla
     // revierte el filtro al valor confirmado y el autocomplete “no responde”.
     effect(() => {
-      const next = this.value().trim();
+      const committed = this.value().trim();
+      const opt = this.options().find((o) => o.value.trim() === committed);
+      const display = (opt?.label ?? committed).trim();
       untracked(() => {
-        if (this.inputText() !== next) {
-          this.inputText.set(next);
+        if (this.open()) {
+          return;
+        }
+        if (this.inputText() !== display) {
+          this.inputText.set(display);
         }
       });
     });

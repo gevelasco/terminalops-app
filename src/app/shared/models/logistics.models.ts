@@ -194,6 +194,8 @@ export interface Trip {
    * Ausente o `null`: pendiente (cuenta por cobrar / crédito en reportes).
    */
   clientCollectedAt?: string | null;
+  /** Suma de abonos en libro de pagos (API). */
+  clientCollectedAmount?: number | null;
 }
 
 /**
@@ -317,6 +319,8 @@ export interface OperatorActiveService {
 export interface Operator {
   id: string;
   name: string;
+  /** Apodo operativo (coordinación / listados). */
+  alias?: string;
   /** Foto del operador (`data:image/...`). Solo en detalle; la lista usa `hasPhoto`. */
   photoDataUrl?: string;
   /** Indica si existe foto sin transferir el data URL (listados). */

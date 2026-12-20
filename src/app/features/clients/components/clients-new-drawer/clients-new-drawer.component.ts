@@ -30,7 +30,11 @@ import {
   deliveryStateLabel,
   isSameClientDeliveryLocation,
 } from '@features/clients/utils/client-deliveries';
-import { clientDeliveryRouteStatusLabel } from '@features/clients/utils/client-delivery-route-link';
+import {
+  clientDeliveryRouteTableStatus,
+  type ClientDeliveryRouteTableStatus,
+} from '@features/clients/utils/client-delivery-route-link';
+import { ClientDeliveryRouteStatusComponent } from '@features/clients/components/client-delivery-route-status/client-delivery-route-status.component';
 import { ClientsFeatureService } from '@features/clients/services/clients.service';
 import { DestinationRatesFeatureService } from '@features/clients/services/destination-rates.service';
 import { OperationalCentersFeatureService } from '@features/clients/services/operational-centers.service';
@@ -61,6 +65,7 @@ import { ToSelectOption } from '@shared/ui/to-select/to-select.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ToSideDrawerComponent,
+    ClientDeliveryRouteStatusComponent,
     ClientContactInlineFieldsComponent,
     ClientDeliveryLocationFieldsComponent,
     ClientFiscalFieldsComponent,
@@ -212,10 +217,10 @@ export class ClientsNewDrawerComponent {
     this.deliveries.update((list) => list.filter((row) => row.id !== id));
   }
 
-  deliveryRouteLinkLabel(delivery: ClientDelivery): string {
+  deliveryRouteTableStatus(delivery: ClientDelivery): ClientDeliveryRouteTableStatus {
     const centers = this.centersFeature.centers();
     const primary = centers.find((c) => c.isDefault) ?? centers[0] ?? null;
-    return clientDeliveryRouteStatusLabel(delivery, {
+    return clientDeliveryRouteTableStatus(delivery, {
       scope: this.rateScope(),
       rates: this.ratesFeature.rates(),
       primaryOriginCenterId: primary?.id?.trim() ?? null,

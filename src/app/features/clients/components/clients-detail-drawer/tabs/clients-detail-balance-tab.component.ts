@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { REVERT_ROTATE_LEFT_ICON_SRC } from '@shared/constants/revert-rotate-left-icon';
 import { ToConfirmDialogComponent } from '@shared/ui/to-confirm-dialog/to-confirm-dialog.component';
+import { ToInputComponent } from '@shared/ui/to-input/to-input.component';
 import { ToMonthYearPickerComponent } from '@shared/ui/to-month-year-picker/to-month-year-picker.component';
 import { ClientsDetailDrawerFacade } from '../clients-detail-drawer.facade';
 import {
@@ -10,7 +11,12 @@ import {
 
 @Component({
   selector: 'app-clients-detail-balance-tab',
-  imports: [...CLIENTS_DETAIL_TAB_IMPORTS, ToConfirmDialogComponent, ToMonthYearPickerComponent],
+  imports: [
+    ...CLIENTS_DETAIL_TAB_IMPORTS,
+    ToConfirmDialogComponent,
+    ToInputComponent,
+    ToMonthYearPickerComponent,
+  ],
   templateUrl: './clients-detail-balance-tab.component.html',
   styleUrls: [
     './clients-detail-balance-tab.component.scss',

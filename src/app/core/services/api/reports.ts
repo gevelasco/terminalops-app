@@ -4,6 +4,8 @@ import { map, Observable } from 'rxjs';
 import type { ReportsFilter } from '@features/reports/models/reports-view.models';
 import {
   mapApiReportsBalance,
+  mapApiReportsBalanceCollectionActivity,
+  type ReportsBalanceDailyActivityDay,
   type ReportsBalanceData,
 } from '@shared/models/api/api-reports-balance.model';
 import {
@@ -38,6 +40,18 @@ export class ReportsService {
         companyResourceUrl(companyId, 'reports/balance', query),
       )
       .pipe(map((raw) => mapApiReportsBalance(raw)));
+  }
+
+  getBalanceCollectionActivity(
+    filter: Pick<ReportsFilter, 'from' | 'to'>,
+  ): Observable<ReportsBalanceDailyActivityDay[]> {
+    const companyId = requireCompanyId(this.session.companyId());
+    const query = { from: filter.from, to: filter.to };
+    return this.http
+      .get<Record<string, unknown>>(
+        companyResourceUrl(companyId, 'reports/balance/collection-activity', query),
+      )
+      .pipe(map((raw) => mapApiReportsBalanceCollectionActivity(raw)));
   }
 
   getManiobras(filter: ReportsFilter): Observable<ReportsManiobrasData> {

@@ -84,3 +84,36 @@
     históricos se conservan en el sistema.
   </p>
 </to-confirm-dialog>
+
+<to-confirm-dialog
+  titleId="fleet-equipment-coverage-payment-confirm-title"
+  icon="warning"
+  [title]="vm.coveragePaymentConfirmModalTitle()"
+  cancelLabel="Cancelar"
+  confirmLabel="Confirmar pago"
+  confirmIcon="checkCircle"
+  confirmVariant="primary"
+  [open]="vm.coveragePaymentConfirmOpen()"
+  [confirmLoading]="vm.saving()"
+  [confirmDisabled]="vm.coveragePaymentConfirmSubmitDisabled()"
+  (cancel)="vm.closeCoveragePaymentConfirm()"
+  (confirm)="vm.submitCoveragePaymentConfirm()"
+>
+  @if (vm.coveragePaymentConfirmRequest(); as req) {
+    <p class="fleet-coverage-confirm-copy">
+      Vas a registrar el pago del ciclo de póliza con vencimiento
+      <strong>{{ vm.formatYmd(req.dueDate) }}</strong>. El gasto quedará marcado
+      como pagado con la fecha que indiques.
+    </p>
+    <p class="fleet-coverage-confirm-copy fleet-coverage-confirm-hint">
+      {{ vm.coveragePaymentConfirmDateHint() }}
+    </p>
+    <to-input
+      class="fleet-coverage-confirm-date"
+      label="Fecha de pago"
+      type="date"
+      [max]="vm.coveragePaymentConfirmDateMax()"
+      [(value)]="vm.coveragePaymentConfirmDate"
+    />
+  }
+</to-confirm-dialog>

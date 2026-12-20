@@ -75,6 +75,8 @@ export type ConfirmFleetCoveragePaymentParams = {
   destroyRef: DestroyRef;
   schedule: readonly FleetCoverageScheduleRow[];
   dueDate: string;
+  /** ISO UTC (p. ej. desde `isoFromLocalDateInput`); si falta, se usa hoy UTC. */
+  paidAtIso?: string;
   successMessage: string;
   missingExpenseMessage: string;
   setSaving: (saving: boolean) => void;
@@ -97,7 +99,7 @@ export function confirmFleetCoverageSchedulePayment(
   }
 
   params.setSaving(true);
-  const paidAt = fleetCoveragePaidAtTodayYmd();
+  const paidAt = params.paidAtIso?.trim() || fleetCoveragePaidAtTodayYmd();
   params.expensesApi
     .patchExpense(lookup.expenseId, { paidAt })
     .pipe(takeUntilDestroyed(params.destroyRef))

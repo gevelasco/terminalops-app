@@ -110,6 +110,7 @@ export class ClientsPageComponent implements OnInit {
     OperationConfigurationsFeatureService,
   );
   private readonly balanceContext = inject(ClientsBalanceContextService);
+  private readonly operationalCenters = inject(OperationalCentersFeatureService);
   private readonly session = inject(SessionService);
 
   private mexicoGeoJson: MexicoStatesGeoJson | null = null;
@@ -120,6 +121,7 @@ export class ClientsPageComponent implements OnInit {
       this.clientsFeature.dispose();
       this.ratesFeature.dispose();
       this.operationConfigsFeature.dispose();
+      this.operationalCenters.dispose();
       this.balanceContext.dispose();
     });
 

@@ -1,3 +1,4 @@
+import { FLEET_TIRE_CONDITION_UI_VISIBLE } from '@shared/catalogs/fleet-form-options';
 import type { DataImportEntityKind } from './data-import.types';
 
 export type DataImportColumnDef = {
@@ -5,6 +6,12 @@ export type DataImportColumnDef = {
   header: string;
   required?: boolean;
   hint?: string;
+};
+
+const DATA_IMPORT_TIRE_CONDITION_COLUMN: DataImportColumnDef = {
+  key: 'estado_llantas',
+  header: 'Estado de llantas',
+  hint: 'Opcional',
 };
 
 export const DATA_IMPORT_SHEET_META: Record<
@@ -260,7 +267,7 @@ export const DATA_IMPORT_SHEET_META: Record<
         header: 'Km desde último servicio',
         hint: 'Opcional. Solo número',
       },
-      { key: 'estado_llantas', header: 'Estado de llantas', hint: 'Opcional' },
+      ...(FLEET_TIRE_CONDITION_UI_VISIBLE ? [DATA_IMPORT_TIRE_CONDITION_COLUMN] : []),
       { key: 'notas_mantenimiento', header: 'Observaciones mantenimiento', hint: 'Opcional' },
       {
         key: 'aplica_verificacion_fisico_mecanica',
@@ -405,7 +412,7 @@ export const DATA_IMPORT_SHEET_META: Record<
         hint: 'Opcional. Solo número',
       },
       { key: 'tipo_ultimo_mantenimiento', header: 'Tipo de mantenimiento', hint: 'Opcional' },
-      { key: 'estado_llantas', header: 'Estado de llantas', hint: 'Opcional' },
+      ...(FLEET_TIRE_CONDITION_UI_VISIBLE ? [DATA_IMPORT_TIRE_CONDITION_COLUMN] : []),
       { key: 'notas_mantenimiento', header: 'Observaciones mantenimiento', hint: 'Opcional' },
       {
         key: 'aplica_verificacion_fisico_mecanica',

@@ -6,6 +6,106 @@ export function normalizeMxPostalCodeDigits(raw: string): string {
 }
 
 /** Clave estable para filas SEPOMex (select / búsqueda por localidad). */
+export function normalizeMxSettlementName(raw: string): string {
+  return raw
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export type MxAdminTerritoryHint = {
+  municipality?: string;
+  state?: string;
+};
+
+/** Municipio/estado SEPOMex alineados con Photon u otra fuente administrativa. */
+export function mxAdminTerritoryMatches(
+  row: MxPostalSettlement,
+  admin: MxAdminTerritoryHint | null | undefined,
+): boolean {
+  const adminMuni = normalizeMxSettlementName(admin?.municipality ?? '');
+  const adminState = normalizeMxSettlementName(admin?.state ?? '');
+  if (!adminMuni && !adminState) {
+    return true;
+  }
+  const rowMuni = normalizeMxSettlementName(
+    row.municipality.trim() || row.city.trim(),
+  );
+  const rowState = normalizeMxSettlementName(row.state);
+  if (adminState && rowState) {
+    if (!rowState.includes(adminState) && !adminState.includes(rowState)) {
+      return false;
+    }
+  }
+  if (!adminMuni) {
+    return true;
+  }
+  if (!rowMuni) {
+    return false;
+  }
+  return rowMuni.includes(adminMuni) || adminMuni.includes(rowMuni);
+}
+
+function settlementNamesSimilar(hint: string, settlement: string): boolean {
+  const n = normalizeMxSettlementName(settlement);
+  const h = normalizeMxSettlementName(hint);
+  if (!n || !h) {
+    return false;
+  }
+  if (n === h) {
+    return true;
+  }
+  if (h.length < 6 || n.length < 6) {
+    return false;
+  }
+  if (n.startsWith(h) || h.startsWith(n)) {
+    return true;
+  }
+  const hWords = h.split(' ').filter((w) => w.length >= 4);
+  const nWords = n.split(' ').filter((w) => w.length >= 4);
+  return hWords.some((w) => nWords.includes(w));
+}
+
+/** Elige fila SEPOMex usando nombres de colonia / localidad (Photon, etiqueta, etc.). */
+export function findMxPostalSettlementByHints(
+  rows: readonly MxPostalSettlement[],
+  hints: readonly string[],
+  admin?: MxAdminTerritoryHint | null,
+): MxPostalSettlement | undefined {
+  const scoped = admin
+    ? rows.filter((r) => mxAdminTerritoryMatches(r, admin))
+    : [...rows];
+  const normalizedHints = hints
+    .map((h) => normalizeMxSettlementName(h))
+    .filter((h) => h.length > 0);
+  if (normalizedHints.length === 0 || scoped.length === 0) {
+    return undefined;
+  }
+  for (const hint of normalizedHints) {
+    const exact = scoped.find((r) => normalizeMxSettlementName(r.settlement) === hint);
+    if (exact) {
+      return exact;
+    }
+    const byLabel = scoped.find(
+      (r) => normalizeMxSettlementName(formatSettlementOptionLabel(r)) === hint,
+    );
+    if (byLabel) {
+      return byLabel;
+    }
+  }
+  for (const hint of normalizedHints) {
+    const partial = scoped.find((r) =>
+      settlementNamesSimilar(hint, r.settlement),
+    );
+    if (partial) {
+      return partial;
+    }
+  }
+  return undefined;
+}
+
 export function localityKey(s: MxPostalSettlement): string {
   if (s.settlementConsId) {
     return s.settlementConsId;

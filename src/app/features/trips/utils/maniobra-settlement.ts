@@ -5,6 +5,8 @@ import {
   isTripBillableForReporting,
   isTripClientCollected,
   tripCasetas,
+  tripCollectedAmount,
+  tripCreditReceivable,
   tripDiesel,
   tripOperatorQuota,
   tripRevenue,
@@ -33,6 +35,7 @@ export interface ManiobraSettlementLine {
 export type ManiobraPaymentStatus =
   | 'no_billing'
   | 'paid'
+  | 'partial'
   | 'credit_pending'
   | 'cash_pending';
 
@@ -293,6 +296,25 @@ export function buildManiobraSettlementSummary(
       dueDateLabel: null,
       creditDueUrgency: 'unknown',
       collectedAtLabel: null,
+    };
+  }
+
+  const collectedAmount = tripCollectedAmount(trip);
+  const pendingAmount = tripCreditReceivable(trip);
+  if (collectedAmount > 0 && pendingAmount > 0.004) {
+    return {
+      hasBilling: true,
+      charged,
+      spent,
+      margin,
+      marginPct,
+      lines,
+      paymentStatus: 'partial',
+      paymentStatusLabel: 'Con abono',
+      paymentDetail: `Cobrado ${formatMxn(collectedAmount)} de ${formatMxn(charged)}; pendiente ${formatMxn(pendingAmount)}.`,
+      dueDateLabel,
+      creditDueUrgency: due ? resolveCreditDueUrgency(due) : 'unknown',
+      collectedAtLabel,
     };
   }
 

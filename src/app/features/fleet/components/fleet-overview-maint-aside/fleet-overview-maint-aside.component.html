@@ -32,10 +32,12 @@
         <dd>{{ panel().kmCounterLabel ?? '—' }}</dd>
       </div>
     }
-    <div class="fleet-unit-detail__row">
-      <dt>Estado de llantas</dt>
-      <dd>{{ panel().tireConditionLabel }}</dd>
-    </div>
+    @if (tireConditionUiVisible) {
+      <div class="fleet-unit-detail__row">
+        <dt>Estado de llantas</dt>
+        <dd>{{ panel().tireConditionLabel }}</dd>
+      </div>
+    }
   </dl>
 
   @for (block of panel().complianceBlocks; track block.title) {

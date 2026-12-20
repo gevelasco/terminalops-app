@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   OnInit,
   signal,
@@ -110,7 +111,16 @@ export class SettingsPageComponent implements OnInit {
     () => this.controlsTabRef()?.saving() ?? false,
   );
 
+  private readonly controlsPendingChangesBridge = signal(false);
+
+  readonly controlsPendingChanges = computed(() => this.controlsPendingChangesBridge());
+
   constructor() {
+    effect(() => {
+      const pending = this.controlsTabRef()?.showPendingChanges() ?? false;
+      this.controlsPendingChangesBridge.set(pending);
+    });
+
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {

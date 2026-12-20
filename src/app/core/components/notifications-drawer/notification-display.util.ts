@@ -22,6 +22,8 @@ const ICON_BY_KIND: Record<string, string> = {
   'trip.reminder.arrival': 'route',
   'trip.reminder.completion': 'route',
   'trip.reminder.empty_delivery': 'route',
+  'bitacora.message': 'document',
+  'incident.reported': 'warning',
   'unit.coverage_updated': 'document',
   'unit.maintenance_updated': 'maintenance',
   'equipment.coverage_updated': 'document',

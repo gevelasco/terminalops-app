@@ -92,11 +92,11 @@ export class ToClientInputComponent {
       }
       this.fetchedFromApi = true;
       this.clientsApi
-        .getClientsList()
+        .getClientPickerOptions()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (rows) => {
-            this.allClients.set(rows);
+            this.allClients.set(rows.map((r) => ({ id: r.id, name: r.name })));
             this.loading.set(false);
           },
           error: () => this.loading.set(false),

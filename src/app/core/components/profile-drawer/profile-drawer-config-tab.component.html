@@ -1,289 +1,358 @@
-<section
-  class="company-controls fleet-unit-sec fleet-unit-sec--boxed"
-  aria-label="Controles de la empresa"
->
-  <div class="company-controls__body">
-  <div class="company-controls__grid">
-    <article
-      class="co-setting co-setting--stacked co-setting--estimates"
-      aria-labelledby="profile-setting-intelligent"
-    >
+<div class="op-config" aria-label="Controles operativos">
+  <div class="op-config__workspace">
+    <aside class="op-config__nav-shell" aria-label="Secciones de configuración">
+      <p class="op-config__nav-shell-label">Secciones</p>
+      <nav class="op-config__nav">
+        @for (item of configNavSections; track item.id) {
+          <button
+            type="button"
+            class="op-config__nav-item"
+            [class.op-config__nav-item--active]="activeNavSection() === item.id"
+            [attr.aria-current]="activeNavSection() === item.id ? 'page' : null"
+            (click)="selectConfigSection(item.id)"
+          >
+            <span class="op-config__nav-title">{{ item.label }}</span>
+            <span class="op-config__nav-status">{{ configNavStatus(item.id) }}</span>
+          </button>
+        }
+      </nav>
+    </aside>
+
+    <main class="op-config__main" aria-live="polite">
       <div
-        class="co-setting__primary-block co-setting__stacked-col co-setting__stacked-col--motor"
-        aria-labelledby="profile-setting-intelligent"
+        class="op-config__section"
+        [hidden]="activeNavSection() !== 'sec-operacion'"
       >
-        <div class="co-setting__main">
-          <h4 id="profile-setting-intelligent" class="co-setting__title">
-            Motor operativo asistido
-            <span
-              class="co-setting__privacy-hint"
-              tabindex="0"
-              aria-label="Qué hace el motor operativo asistido"
-              data-tooltip="Reserva un % del cobro al cliente como gasto (llantas y provisión de mantenimiento) y alimenta reportes. Deja la provisión en 0 o vacía para control manual."
-            >
-              <to-icon name="info" [size]="16" />
-            </span>
-          </h4>
-          <p class="co-setting__meta">{{ intelligentStatusLabel() }}</p>
-        </div>
-        <div class="co-setting__panel co-setting__panel--motor-row">
-          <p class="co-setting__field-block">
+        <article class="op-config-card" aria-labelledby="profile-setting-intelligent">
+          <header class="op-config-card__header">
+            <div class="op-config-card__icon" aria-hidden="true">
+              <to-icon name="maintenance" [size]="22" />
+            </div>
+            <div class="op-config-card__head-text">
+              <div class="op-config-card__title-row">
+                <h2 id="profile-setting-intelligent" class="op-config-card__title">
+                  Motor operativo asistido
+                </h2>
+                <span
+                  class="co-setting__privacy-hint"
+                  tabindex="0"
+                  aria-label="Qué hace el motor operativo asistido"
+                  data-tooltip="Reserva un % del cobro al cliente como gasto (llantas y provisión de mantenimiento) y alimenta reportes. Deja la provisión en 0 o vacía para control manual."
+                >
+                  <to-icon name="info" [size]="16" />
+                </span>
+              </div>
+              <p class="op-config-card__meta">{{ intelligentStatusLabel() }}</p>
+            </div>
+          </header>
+
+          <div class="co-setting__panel co-setting__panel--motor-row">
+            <p class="co-setting__field-block">
+              <to-input
+                label="Nombre en gastos"
+                type="text"
+                [placeholder]="defaultOperationalControlLabel"
+                [maxLength]="operationalControlLabelMax"
+                [(value)]="draftOperationalControlLabel"
+                [disabled]="saving()"
+              />
+            </p>
             <to-input
-              label="Nombre en gastos"
+              label="Provisión"
               type="text"
-              [placeholder]="defaultOperationalControlLabel"
-              [maxLength]="operationalControlLabelMax"
-              [(value)]="draftOperationalControlLabel"
+              placeholder="0"
+              suffix="%"
+              [(value)]="draftMaintenanceProvisionPercent"
               [disabled]="saving()"
             />
-          </p>
-          <to-input
-            label="Provisión"
-            type="text"
-            placeholder="0"
-            suffix="%"
-            [(value)]="draftMaintenanceProvisionPercent"
-            [disabled]="saving()"
-          />
-          <to-select
-            label="Método de pago"
-            [options]="autoExpensePaymentMethodOptions"
-            [value]="draftControlPaymentMethod()"
-            [disabled]="saving()"
-            (valueChange)="draftControlPaymentMethod.set($event)"
-          />
-        </div>
+            <to-select
+              label="Método de pago"
+              [options]="autoExpensePaymentMethodOptions"
+              [value]="draftControlPaymentMethod()"
+              [disabled]="saving()"
+              (valueChange)="draftControlPaymentMethod.set($event)"
+            />
+          </div>
+
+          <div class="co-setting__subsection co-setting__subsection--split co-setting__duo">
+            <div class="co-setting__duo-col co-setting__stacked-col" aria-labelledby="profile-setting-diesel">
+              <div class="co-setting__main">
+                <h3 id="profile-setting-diesel" class="op-config-card__subtitle">
+                  <to-icon name="truck" [size]="18" class="op-config-card__subtitle-icon" aria-hidden="true" />
+                  Diesel automático
+                  <span
+                    class="co-setting__privacy-hint"
+                    tabindex="0"
+                    aria-label="Qué hace el diesel automático"
+                    data-tooltip="Estima consumo, litros y costo de diésel según ruta, unidad y rendimiento."
+                  >
+                    <to-icon name="info" [size]="16" />
+                  </span>
+                </h3>
+                <p class="co-setting__meta">{{ dieselControlStatusLabel() }}</p>
+                @if (dieselPlanHint(); as hint) {
+                  <p class="co-setting__help co-setting__help--warn">{{ hint }}</p>
+                }
+              </div>
+              <div class="co-setting__action-row co-setting__action-row--toggle">
+                <span
+                  id="profile-setting-diesel-toggle-label"
+                  class="co-setting__toggle-label"
+                  [class.co-setting__toggle-label--on]="draftDieselControlEnabled()"
+                >
+                  {{ draftDieselControlEnabled() ? 'Activado' : 'Desactivado' }}
+                </span>
+                <button
+                  type="button"
+                  class="fleet-unit-toggle"
+                  [class.fleet-unit-toggle--on]="draftDieselControlEnabled()"
+                  role="switch"
+                  [attr.aria-checked]="draftDieselControlEnabled()"
+                  [disabled]="saving() || !canUseDieselAutomatic()"
+                  aria-labelledby="profile-setting-diesel profile-setting-diesel-toggle-label"
+                  (click)="toggleDraftDieselControl()"
+                >
+                  <span class="fleet-unit-toggle__thumb" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+
+            <div
+              class="co-setting__duo-col co-setting__stacked-col"
+              aria-labelledby="profile-setting-payment-reminder"
+            >
+              <div class="co-setting__main">
+                <h3 id="profile-setting-payment-reminder" class="op-config-card__subtitle">
+                  <to-icon name="updates" [size]="18" class="op-config-card__subtitle-icon" aria-hidden="true" />
+                  Aviso de pagos
+                  <span
+                    class="co-setting__privacy-hint"
+                    tabindex="0"
+                    aria-label="Qué avisos de pago incluye"
+                    data-tooltip="Seguro, GPS, verificación, financiamiento y operador: avisa entre 1 y 15 días antes del vencimiento."
+                  >
+                    <to-icon name="info" [size]="16" />
+                  </span>
+                </h3>
+                <p class="co-setting__meta">{{ paymentReminderStatusLabel() }}</p>
+              </div>
+              <div class="co-setting__action-row co-setting__action-row--field">
+                <to-input
+                  label="Días de anticipación"
+                  type="text"
+                  placeholder="5"
+                  suffix="días"
+                  [(value)]="draftPaymentReminderDays"
+                  [disabled]="saving()"
+                />
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="op-config-card" aria-labelledby="profile-setting-auto-payments">
+          <header class="op-config-card__header">
+            <div class="op-config-card__icon" aria-hidden="true">
+              <to-icon name="document" [size]="22" />
+            </div>
+            <div class="op-config-card__head-text">
+              <div class="op-config-card__title-row">
+                <h2 id="profile-setting-auto-payments" class="op-config-card__title">
+                  Gastos automáticos
+                </h2>
+                <span
+                  class="co-setting__privacy-hint"
+                  tabindex="0"
+                  aria-label="Métodos de pago en gastos automáticos"
+                  data-tooltip="Método de pago al registrar diésel, casetas y viáticos al crear la maniobra."
+                >
+                  <to-icon name="info" [size]="16" />
+                </span>
+              </div>
+              <p class="op-config-card__meta">{{ autoPaymentsStatusLabel() }}</p>
+            </div>
+          </header>
+
+          <div class="co-setting__panel co-setting__panel--inline-payments">
+            <to-select
+              label="Diésel"
+              [options]="autoExpensePaymentMethodOptions"
+              [value]="draftFuelPaymentMethod()"
+              [disabled]="saving()"
+              (valueChange)="draftFuelPaymentMethod.set($event)"
+            />
+            <to-select
+              label="Casetas"
+              [options]="autoExpensePaymentMethodOptions"
+              [value]="draftTollsPaymentMethod()"
+              [disabled]="saving()"
+              (valueChange)="draftTollsPaymentMethod.set($event)"
+            />
+            <to-select
+              label="Viáticos"
+              [options]="autoExpensePaymentMethodOptions"
+              [value]="draftPerDiemPaymentMethod()"
+              [disabled]="saving()"
+              (valueChange)="draftPerDiemPaymentMethod.set($event)"
+            />
+          </div>
+        </article>
       </div>
 
-      <div class="co-setting__subsection co-setting__subsection--split co-setting__duo">
-        <div class="co-setting__duo-col co-setting__stacked-col" aria-labelledby="profile-setting-diesel">
-          <div class="co-setting__main">
-            <h4 id="profile-setting-diesel" class="co-setting__title">
-              Diesel automático
-              <span
-                class="co-setting__privacy-hint"
-                tabindex="0"
-                aria-label="Qué hace el diesel automático"
-                data-tooltip="Estima consumo, litros y costo de diésel según ruta, unidad y rendimiento."
-              >
-                <to-icon name="info" [size]="16" />
-              </span>
-            </h4>
-            <p class="co-setting__meta">{{ dieselControlStatusLabel() }}</p>
-            @if (dieselPlanHint(); as hint) {
-              <p class="co-setting__help co-setting__help--warn">{{ hint }}</p>
+      <div
+        class="op-config__section op-config__section--stack"
+        [hidden]="activeNavSection() !== 'sec-politicas'"
+      >
+        <article class="op-config-card" aria-labelledby="profile-setting-maintenance">
+          <header class="op-config-card__header">
+            <div class="op-config-card__icon" aria-hidden="true">
+              <to-icon name="maintenance" [size]="22" />
+            </div>
+            <div class="op-config-card__head-text">
+              <div class="op-config-card__title-row">
+                <h2 id="profile-setting-maintenance" class="op-config-card__title">
+                  Política entre servicios
+                </h2>
+                <span
+                  class="co-setting__privacy-hint"
+                  tabindex="0"
+                  aria-label="Cómo aplica la política de mantenimiento"
+                  data-tooltip="Al guardar, las unidades heredan la política elegida (salvo excepciones manuales)."
+                >
+                  <to-icon name="info" [size]="16" />
+                </span>
+              </div>
+              <p class="op-config-card__meta">{{ maintenanceStatusLabel() }}</p>
+              @if (maintenancePlanHint(); as hint) {
+                <p class="co-setting__help co-setting__help--warn">{{ hint }}</p>
+              } @else if (draftMaintenanceMode() === 'none') {
+                <p class="co-setting__help">
+                  Cada unidad define su próximo servicio de forma manual hasta que actives control por
+                  km o por fechas.
+                </p>
+              }
+            </div>
+          </header>
+
+          <div class="co-setting__panel co-setting__panel--policy-row">
+            <div class="co-setting__policy-types">
+              <span class="co-setting__field-label" id="profile-policy-types-label">Tipos</span>
+              <to-segment-control
+                class="co-setting__policy-segment op-config__pill-segment"
+                layout="toolbar"
+                ariaLabel="Tipos de política de mantenimiento"
+                [tabs]="maintenancePolicyTabs"
+                [activeId]="draftMaintenanceMode()"
+                (tabSelect)="onMaintenancePolicySelect($event)"
+              />
+            </div>
+            @if (draftMaintenanceMode() === 'km') {
+              <to-input
+                class="co-setting__policy-field"
+                label="Km entre servicios"
+                type="text"
+                placeholder="Ej. 15000"
+                [groupThousands]="true"
+                [(value)]="draftKmInterval"
+                [disabled]="saving()"
+              />
+            }
+            @if (draftMaintenanceMode() === 'date') {
+              <to-select
+                class="co-setting__policy-field"
+                label="Periodo entre servicios"
+                [options]="maintDatePeriodOptions"
+                [value]="draftDatePeriod()"
+                [disabled]="saving()"
+                (valueChange)="onDraftDatePeriodChange($event)"
+              />
             }
           </div>
-          <div class="co-setting__action-row co-setting__action-row--toggle">
-            <span
-              id="profile-setting-diesel-toggle-label"
-              class="co-setting__toggle-label"
-              [class.co-setting__toggle-label--on]="draftDieselControlEnabled()"
-            >
-              {{ draftDieselControlEnabled() ? 'Activado' : 'Desactivado' }}
-            </span>
-            <button
-              type="button"
-              class="fleet-unit-toggle"
-              [class.fleet-unit-toggle--on]="draftDieselControlEnabled()"
-              role="switch"
-              [attr.aria-checked]="draftDieselControlEnabled()"
-              [disabled]="saving() || !canUseDieselAutomatic()"
-              aria-labelledby="profile-setting-diesel profile-setting-diesel-toggle-label"
-              (click)="toggleDraftDieselControl()"
-            >
-              <span class="fleet-unit-toggle__thumb" aria-hidden="true"></span>
-            </button>
-          </div>
-        </div>
+        </article>
 
-        <div
-          class="co-setting__duo-col co-setting__stacked-col"
-          aria-labelledby="profile-setting-payment-reminder"
-        >
-          <div class="co-setting__main">
-            <h4 id="profile-setting-payment-reminder" class="co-setting__title">
-              Aviso de pagos
-              <span
-                class="co-setting__privacy-hint"
-                tabindex="0"
-                aria-label="Qué avisos de pago incluye"
-                data-tooltip="Seguro, GPS, verificación, financiamiento y operador: avisa entre 1 y 15 días antes del vencimiento."
+        <article class="op-config-card" aria-labelledby="profile-rate-policy-heading">
+          <header class="op-config-card__header">
+            <div class="op-config-card__icon" aria-hidden="true">
+              <to-icon name="sell" [size]="22" />
+            </div>
+            <div class="op-config-card__head-text">
+              <div class="op-config-card__title-row">
+                <h2 id="profile-rate-policy-heading" class="op-config-card__title">
+                  Política de tarifas
+                </h2>
+                <span
+                  class="co-setting__privacy-hint"
+                  tabindex="0"
+                  aria-label="Qué es la política de tarifas"
+                  data-tooltip="Define si el mismo precio aplica por código postal, por municipio o por todo un estado. Al guardar se migran las tarifas existentes."
+                >
+                  <to-icon name="info" [size]="16" />
+                </span>
+              </div>
+              <p class="op-config-card__meta op-config-card__meta--accent">
+                {{ ratePolicyStatusLabel() }}
+              </p>
+            </div>
+          </header>
+
+          <div class="co-setting__panel co-setting__panel--policy-row">
+            <div class="co-setting__policy-types">
+              <span class="co-setting__field-label" id="profile-rate-policy-types-label"
+                >Alcance</span
               >
-                <to-icon name="info" [size]="16" />
-              </span>
-            </h4>
-            <p class="co-setting__meta">{{ paymentReminderStatusLabel() }}</p>
+              <to-segment-control
+                class="co-setting__policy-segment op-config__pill-segment"
+                layout="toolbar"
+                ariaLabel="Alcance de tarifas por destino"
+                [tabs]="ratePolicyTabs"
+                [activeId]="draftDestinationRateScope()"
+                (tabSelect)="onDestinationRateScopeSelect($event)"
+              />
+            </div>
           </div>
-          <div class="co-setting__action-row co-setting__action-row--field">
-            <to-input
-              label="Días de anticipación"
-              type="text"
-              placeholder="5"
-              suffix="días"
-              [(value)]="draftPaymentReminderDays"
-              [disabled]="saving()"
-            />
-          </div>
-        </div>
-      </div>
-    </article>
 
-    <article
-      class="co-setting co-setting--stacked co-setting--policy"
-      aria-labelledby="profile-setting-maintenance"
-    >
-      <div class="co-setting__primary-block">
-        <div class="co-setting__main">
-          <h4 id="profile-setting-maintenance" class="co-setting__title">
-            Política entre servicios
-            <span
-              class="co-setting__privacy-hint"
-              tabindex="0"
-              aria-label="Cómo aplica la política de mantenimiento"
-              data-tooltip="Al guardar, las unidades heredan la política elegida (salvo excepciones manuales)."
-            >
-              <to-icon name="info" [size]="16" />
-            </span>
-          </h4>
-          <p class="co-setting__meta">{{ maintenanceStatusLabel() }}</p>
-          @if (maintenancePlanHint(); as hint) {
-            <p class="co-setting__help co-setting__help--warn">{{ hint }}</p>
-          } @else if (draftMaintenanceMode() === 'none') {
-            <p class="co-setting__help">
-              Cada unidad define su próximo servicio de forma manual hasta que actives control por
-              km o por fechas.
-            </p>
-          }
-        </div>
-        <div class="co-setting__panel co-setting__panel--policy-row">
-          <div class="co-setting__policy-types">
-            <span class="co-setting__field-label" id="profile-policy-types-label">Tipos</span>
-            <to-segment-control
-              class="co-setting__policy-segment"
-              layout="toolbar"
-              ariaLabel="Tipos de política de mantenimiento"
-              [tabs]="maintenancePolicyTabs"
-              [activeId]="draftMaintenanceMode()"
-              (tabSelect)="onMaintenancePolicySelect($event)"
-            />
+          <div class="op-config-card__callout" role="status">
+            <to-icon name="checkCircle" [size]="18" aria-hidden="true" />
+            <p>{{ ratePolicyHelpText() }}</p>
           </div>
-          @if (draftMaintenanceMode() === 'km') {
-            <to-input
-              class="co-setting__policy-field"
-              label="Km entre servicios"
-              type="text"
-              placeholder="Ej. 15000"
-              [groupThousands]="true"
-              [(value)]="draftKmInterval"
-              [disabled]="saving()"
-            />
-          }
-          @if (draftMaintenanceMode() === 'date') {
-            <to-select
-              class="co-setting__policy-field"
-              label="Periodo entre servicios"
-              [options]="maintDatePeriodOptions"
-              [value]="draftDatePeriod()"
-              [disabled]="saving()"
-              (valueChange)="onDraftDatePeriodChange($event)"
-            />
-          }
-        </div>
+        </article>
       </div>
+
       <div
-        class="co-setting__subsection co-setting__subsection--split"
-        aria-labelledby="profile-setting-auto-payments"
+        class="op-config__section"
+        [hidden]="activeNavSection() !== 'sec-centro'"
       >
-        <div class="co-setting__main">
-          <h4 id="profile-setting-auto-payments" class="co-setting__title">
-            Gastos automáticos
-            <span
-              class="co-setting__privacy-hint"
-              tabindex="0"
-              aria-label="Métodos de pago en gastos automáticos"
-              data-tooltip="Método de pago al registrar diésel, casetas y viáticos al crear la maniobra."
-            >
-              <to-icon name="info" [size]="16" />
-            </span>
-          </h4>
-          <p class="co-setting__meta">{{ autoPaymentsStatusLabel() }}</p>
-        </div>
-        <div class="co-setting__panel co-setting__panel--inline-payments">
-          <to-select
-            label="Diésel"
-            [options]="autoExpensePaymentMethodOptions"
-            [value]="draftFuelPaymentMethod()"
-            [disabled]="saving()"
-            (valueChange)="draftFuelPaymentMethod.set($event)"
-          />
-          <to-select
-            label="Casetas"
-            [options]="autoExpensePaymentMethodOptions"
-            [value]="draftTollsPaymentMethod()"
-            [disabled]="saving()"
-            (valueChange)="draftTollsPaymentMethod.set($event)"
-          />
-          <to-select
-            label="Viáticos"
-            [options]="autoExpensePaymentMethodOptions"
-            [value]="draftPerDiemPaymentMethod()"
-            [disabled]="saving()"
-            (valueChange)="draftPerDiemPaymentMethod.set($event)"
-          />
-        </div>
-      </div>
-    </article>
-  </div>
+        <article class="op-config-card op-config-card--center" aria-labelledby="profile-center-heading">
+          <header class="op-config-card__header">
+            <div class="op-config-card__icon" aria-hidden="true">
+              <to-icon name="mapSearch" [size]="22" />
+            </div>
+            <div class="op-config-card__head-text">
+              <div class="op-config-card__title-row">
+                <h2 id="profile-center-heading" class="op-config-card__title">Centro operativo</h2>
+                <span
+                  class="co-setting__privacy-hint"
+                  tabindex="0"
+                  aria-label="Qué es el centro operativo"
+                  data-tooltip="Ubicación base usada como punto de origen para cálculo de rutas, distancias y tarifas."
+                >
+                  <to-icon name="info" [size]="16" />
+                </span>
+              </div>
+              <p class="op-config-card__meta">{{ operationalCenterStatusLabel() }}</p>
+            </div>
+          </header>
 
-  <div class="company-controls__grid company-controls__grid--ops-policy">
-    <article
-      class="co-setting co-setting--stacked co-setting--operation"
-      aria-labelledby="profile-center-heading"
-    >
-      <app-profile-drawer-operation-tab [externalSaving]="saving()" />
-    </article>
-
-    <article
-      class="co-setting co-setting--stacked co-setting--rate-policy"
-      aria-labelledby="profile-rate-policy-heading"
-    >
-      <div class="co-setting__main">
-        <h4 id="profile-rate-policy-heading" class="co-setting__title">
-          Política de tarifas
-          <span
-            class="co-setting__privacy-hint"
-            tabindex="0"
-            aria-label="Qué es la política de tarifas"
-            data-tooltip="Define si el mismo precio aplica por código postal, por municipio o por todo un estado. Al guardar se migran las tarifas existentes."
-          >
-            <to-icon name="info" [size]="16" />
-          </span>
-        </h4>
-        <p class="co-setting__meta">{{ ratePolicyStatusLabel() }}</p>
-      </div>
-      <div class="co-setting__panel co-setting__panel--policy-row">
-        <div class="co-setting__policy-types">
-          <span class="co-setting__field-label" id="profile-rate-policy-types-label"
-            >Alcance</span
-          >
-          <to-segment-control
-            class="co-setting__policy-segment"
-            layout="toolbar"
-            ariaLabel="Alcance de tarifas por destino"
-            [tabs]="ratePolicyTabs"
-            [activeId]="draftDestinationRateScope()"
-            (tabSelect)="onDestinationRateScopeSelect($event)"
+          <app-profile-drawer-operation-tab
+            [externalSaving]="saving()"
+            [hideEmbedHead]="true"
+            [spaciousLayout]="true"
           />
-        </div>
+        </article>
       </div>
-      <p class="co-setting__help co-setting__help--tight" role="status">
-        {{ ratePolicyHelpText() }}
-      </p>
-    </article>
+    </main>
   </div>
-  </div>
-</section>
+</div>
 
 <dialog
   #disableConfirmDialog

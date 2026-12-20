@@ -108,6 +108,9 @@ export class OperatorsPageComponent implements OnInit {
         return;
       }
       operatorsEpochBaseline = epoch;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        return;
+      }
       this.operatorsFeature.refreshOperators();
     });
 
@@ -192,6 +195,7 @@ export class OperatorsPageComponent implements OnInit {
 
   readonly columns: ToTableColumn[] = [
     { key: 'name', label: 'Nombre' },
+    { key: 'alias', label: 'Alias', cell: 'muted-badge' },
     { key: 'licenseNumber', label: 'Licencia' },
     { key: 'licenseExpiresOn', label: 'Vigencia' },
     {
@@ -308,6 +312,7 @@ export class OperatorsPageComponent implements OnInit {
     const haystack = [
       row['id'],
       row['name'],
+      row['alias'],
       row['licenseNumber'],
       row['licenseExpiresOn'],
       statusKey,
@@ -324,6 +329,7 @@ export class OperatorsPageComponent implements OnInit {
     return {
       id: o.id,
       name: o.name,
+      alias: o.alias?.trim() || '—',
       licenseNumber: o.licenseNumber,
       licenseExpiresOn: formatIsoDateEs(o.licenseExpiresOn),
       operationalStatus: o.status,

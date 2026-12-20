@@ -16,7 +16,12 @@ import {
   mapApiOperatorOperationSummary,
   EMPTY_OPERATOR_OPERATION_SUMMARY,
   type OperatorOperationSummary,
+  type OperatorPaymentRow,
 } from '@features/operators/utils/operator-operation-summary';
+import {
+  isoFromLocalDateInput,
+  localDateInputValue,
+} from '@features/trips/utils/datetime-local';
 import {
   mergeOperatorNested,
   normalizeOperatorImssSalaryType,
@@ -119,6 +124,46 @@ export class OperatorsDetailDrawerFacade {
   readonly editingSection = signal<OperatorEditSection | null>(null);
   readonly saving = signal(false);
   readonly paymentConfirming = signal(false);
+  readonly operatorPaymentConfirmRequest = signal<{
+    tripId: string;
+    maneuverCode: string;
+    balance: number;
+  } | null>(null);
+  readonly operatorPaymentConfirmOpen = computed(
+    () => this.operatorPaymentConfirmRequest() !== null,
+  );
+  readonly operatorPaymentConfirmDate = signal('');
+  readonly operatorPaymentConfirmDateMax = computed(() => localDateInputValue());
+  readonly operatorPaymentConfirmDateHint = computed(() => {
+    const selected = this.operatorPaymentConfirmDate().trim();
+    const today = localDateInputValue();
+    const formatLabel = (yyyyMmDd: string): string => {
+      const iso = isoFromLocalDateInput(yyyyMmDd);
+      if (!iso) {
+        return yyyyMmDd;
+      }
+      return new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' }).format(new Date(iso));
+    };
+    if (!selected || selected === today) {
+      return `Fecha de pago: hoy (${formatLabel(today)}). Cambia la fecha si el pago fue otro día.`;
+    }
+    return `Fecha de pago: ${formatLabel(selected)}.`;
+  });
+  readonly operatorPaymentConfirmSubmitDisabled = computed(() => {
+    if (this.paymentConfirming()) {
+      return true;
+    }
+    if (!this.operatorPaymentConfirmRequest()) {
+      return true;
+    }
+    const iso = isoFromLocalDateInput(this.operatorPaymentConfirmDate());
+    if (!iso) {
+      return true;
+    }
+    return (
+      this.operatorPaymentConfirmDate().trim() > this.operatorPaymentConfirmDateMax()
+    );
+  });
   readonly deleteConfirmOpen = signal(false);
   readonly deleteSubmitting = signal(false);
   readonly canWriteOperators = computed(() =>
@@ -131,6 +176,7 @@ export class OperatorsDetailDrawerFacade {
   readonly deleteBlockedTooltip = () => FLEET_DELETE_ON_ROUTE_TOOLTIP;
 
   readonly editName = signal('');
+  readonly editAlias = signal('');
   readonly editBirthDate = signal('');
   readonly editCurp = signal('');
   readonly editRfc = signal('');
@@ -517,6 +563,10 @@ export class OperatorsDetailDrawerFacade {
     return operatorPhotoInitials(this.operator().name);
   }
 
+  operatorAliasLabel(): string {
+    return this.operator().alias?.trim() ?? '';
+  }
+
   operationPeriodManeuverTotalLabel(): string {
     const n = this.operationSummary().periodManeuverTotal;
     if (n === 0) {
@@ -737,6 +787,7 @@ export class OperatorsDetailDrawerFacade {
     const updated = mergeOperatorNested({
       ...this.operator(),
       name,
+      alias: this.editAlias().trim(),
       birthDate,
       curp,
       rfc,
@@ -1020,6 +1071,7 @@ export class OperatorsDetailDrawerFacade {
 
   private patchFormFromOperator(o: Operator): void {
     this.editName.set(o.name);
+    this.editAlias.set(o.alias?.trim() ?? '');
     this.editBirthDate.set(o.birthDate);
     this.editCurp.set(o.curp);
     this.editRfc.set(o.rfc);
@@ -1068,11 +1120,41 @@ export class OperatorsDetailDrawerFacade {
     this.editNewFilesInsurance.set([]);
   }
 
-  confirmOperatorPayment(tripId: string): void {
-    const normalizedTripId = tripId.trim();
-    if (!normalizedTripId || this.paymentConfirming() || this.saving()) {
+  openOperatorPaymentConfirm(row: OperatorPaymentRow): void {
+    if (!row.canConfirm || this.paymentConfirming() || this.saving()) {
       return;
     }
+    const tripId = row.tripId.trim();
+    if (!tripId) {
+      return;
+    }
+    this.operatorPaymentConfirmDate.set(localDateInputValue());
+    this.operatorPaymentConfirmRequest.set({
+      tripId,
+      maneuverCode: row.maneuverCode.trim() || tripId,
+      balance: row.balance,
+    });
+  }
+
+  closeOperatorPaymentConfirm(): void {
+    if (this.paymentConfirming()) {
+      return;
+    }
+    this.operatorPaymentConfirmRequest.set(null);
+    this.operatorPaymentConfirmDate.set('');
+  }
+
+  submitOperatorPaymentConfirm(): void {
+    const request = this.operatorPaymentConfirmRequest();
+    if (!request || this.operatorPaymentConfirmSubmitDisabled() || this.saving()) {
+      return;
+    }
+    const paidAt = isoFromLocalDateInput(this.operatorPaymentConfirmDate());
+    if (!paidAt) {
+      this.toast.show('Indica una fecha de pago válida (no futura).', 'error');
+      return;
+    }
+    const normalizedTripId = request.tripId.trim();
     const operatorId = this.operator().id;
     this.paymentConfirming.set(true);
     this.operatorsApi
@@ -1081,6 +1163,7 @@ export class OperatorsDetailDrawerFacade {
         normalizedTripId,
         this.periodFrom(),
         this.periodTo(),
+        paidAt,
       )
       .pipe(
         catchError((err: { error?: { message?: string | string[] } }) => {
@@ -1103,6 +1186,8 @@ export class OperatorsDetailDrawerFacade {
         if (!summary) {
           return;
         }
+        this.operatorPaymentConfirmRequest.set(null);
+        this.operatorPaymentConfirmDate.set('');
         this.operationalSync.notifyOperatorPaymentsMutation();
         const epoch = this.operationalSync.operatorsMutationEpoch();
         this.operationSummaryCacheKey = `${operatorId}:${this.periodFrom()}:${this.periodTo()}:${epoch}`;

@@ -64,6 +64,7 @@ export type ReportsBalanceDailyActivityEvent = {
   kind: 'income' | 'expense' | 'receivable' | 'payable';
   label: string;
   amount: number;
+  incomeSubtype?: 'installment' | 'settlement';
 };
 
 export type ReportsBalanceDailyActivityDay = {
@@ -123,6 +124,52 @@ function mapSummary(raw: Record<string, unknown>): ReportsBalanceSummary {
     operatorSpendInPeriod: num(raw['operatorSpendInPeriod']),
     maintenanceSpendInPeriod: num(raw['maintenanceSpendInPeriod']),
   };
+}
+
+function mapDailyActivityEvent(
+  event: Record<string, unknown>,
+): ReportsBalanceDailyActivityEvent {
+  const rawKind = String(event['kind'] ?? '');
+  const kind: ReportsBalanceDailyActivityEvent['kind'] =
+    rawKind === 'expense'
+      ? 'expense'
+      : rawKind === 'receivable'
+        ? 'receivable'
+        : rawKind === 'payable'
+          ? 'payable'
+          : 'income';
+  const incomeSubtypeRaw = String(event['incomeSubtype'] ?? '');
+  const incomeSubtype: ReportsBalanceDailyActivityEvent['incomeSubtype'] =
+    incomeSubtypeRaw === 'installment' || incomeSubtypeRaw === 'settlement'
+      ? incomeSubtypeRaw
+      : undefined;
+  return {
+    kind,
+    label: String(event['label'] ?? ''),
+    amount: num(event['amount']),
+    ...(incomeSubtype ? { incomeSubtype } : {}),
+  };
+}
+
+export function mapApiReportsBalanceDailyActivityDays(
+  rawDays: unknown,
+): ReportsBalanceDailyActivityDay[] {
+  return ((rawDays ?? []) as Record<string, unknown>[]).map((row) => ({
+    date: String(row['date'] ?? ''),
+    incomeCount: num(row['incomeCount']),
+    expenseCount: num(row['expenseCount']),
+    receivableCount: num(row['receivableCount']),
+    payableCount: num(row['payableCount']),
+    events: ((row['events'] ?? []) as Record<string, unknown>[]).map(
+      mapDailyActivityEvent,
+    ),
+  }));
+}
+
+export function mapApiReportsBalanceCollectionActivity(
+  raw: Record<string, unknown>,
+): ReportsBalanceDailyActivityDay[] {
+  return mapApiReportsBalanceDailyActivityDays(raw['dailyActivity']);
 }
 
 function mapProfitability(raw: Record<string, unknown>): ReportsBalanceProfitability {
@@ -185,27 +232,8 @@ export function mapApiReportsBalance(raw: Record<string, unknown>): ReportsBalan
     }),
   );
 
-  const dailyActivity = ((insightsRaw['dailyActivity'] ?? []) as Record<string, unknown>[]).map(
-    (row) => ({
-      date: String(row['date'] ?? ''),
-      incomeCount: num(row['incomeCount']),
-      expenseCount: num(row['expenseCount']),
-      receivableCount: num(row['receivableCount']),
-      payableCount: num(row['payableCount']),
-      events: ((row['events'] ?? []) as Record<string, unknown>[]).map((event) => {
-        const rawKind = String(event['kind'] ?? '');
-        const kind: 'income' | 'expense' | 'receivable' | 'payable' =
-          rawKind === 'expense' ? 'expense'
-          : rawKind === 'receivable' ? 'receivable'
-          : rawKind === 'payable' ? 'payable'
-          : 'income';
-        return {
-          kind,
-          label: String(event['label'] ?? ''),
-          amount: num(event['amount']),
-        };
-      }),
-    }),
+  const dailyActivity = mapApiReportsBalanceDailyActivityDays(
+    insightsRaw['dailyActivity'] ?? [],
   );
 
   const payableItems = ((insightsRaw['payableItems'] ?? []) as Record<string, unknown>[]).map(

@@ -59,7 +59,6 @@ import {
 import { TripsDetailDrawerComponent } from '@features/trips/components/trips-detail-drawer/trips-detail-drawer.component';
 import { ManiobraRouteMapComponent } from '@features/trips/components/maniobra-route-map/maniobra-route-map.component';
 import { TripsNewDrawerComponent } from '@features/trips/components/trips-new-drawer/trips-new-drawer.component';
-import { DestinationRatesFeatureService } from '@features/clients/services/destination-rates.service';
 import { OperationalCentersFeatureService } from '@features/clients/services/operational-centers.service';
 import { OperationConfigurationsFeatureService } from '@features/clients/services/operation-configurations.service';
 import { TripsMapService } from '@features/trips/services/trips-map.service';
@@ -86,7 +85,6 @@ export type TripsViewMode = 'route' | 'list';
     TripsMapStateFleetService,
     TripsFormCatalogService,
     TripLoadPlacesFeatureService,
-    DestinationRatesFeatureService,
     OperationalCentersFeatureService,
     ...OPERATION_CONFIGURATION_PROVIDERS,
     ...TRIP_EVALUATION_PROVIDERS,
@@ -120,7 +118,7 @@ export class TripsPageComponent implements OnInit {
   protected readonly tripsMap = inject(TripsMapService);
   private readonly stateFleet = inject(TripsMapStateFleetService);
   private readonly formCatalog = inject(TripsFormCatalogService);
-  private readonly destinationRates = inject(DestinationRatesFeatureService);
+  private readonly loadPlacesCatalog = inject(TripLoadPlacesFeatureService);
   private readonly operationalCenters = inject(OperationalCentersFeatureService);
   private readonly operationConfigs = inject(OperationConfigurationsFeatureService);
   private readonly toast = inject(ToastService);
@@ -148,7 +146,7 @@ export class TripsPageComponent implements OnInit {
       this.tripsMap.dispose();
       this.stateFleet.dispose();
       this.formCatalog.dispose();
-      this.destinationRates.dispose();
+      this.loadPlacesCatalog.dispose();
       this.operationalCenters.dispose();
       this.operationConfigs.dispose();
     });
@@ -517,7 +515,7 @@ export class TripsPageComponent implements OnInit {
       if (this.viewMode() === 'route' && !overlayOpen) {
         this.tripsMap.refresh({ silent: true });
       }
-    }, 90_000);
+    }, 180_000);
   }
 
   private stopMapRefresh(): void {

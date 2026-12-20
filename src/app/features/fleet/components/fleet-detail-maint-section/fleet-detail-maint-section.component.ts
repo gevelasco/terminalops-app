@@ -8,6 +8,7 @@ import {
 } from '@features/fleet/components/fleet-detail-drawer.shared';
 import type { FleetDetailMaintSectionVm } from './fleet-detail-maint-section.vm';
 import { uniqueMaintEntryDocumentNames } from '@features/fleet/utils/fleet-maint-entry-doc-names.util';
+import { FLEET_TIRE_CONDITION_UI_VISIBLE } from '@shared/catalogs/fleet-form-options';
 
 @Component({
   selector: 'app-fleet-detail-maint-section',
@@ -33,6 +34,8 @@ export class FleetDetailMaintSectionComponent {
   private readonly maintDocsMenuKey = signal<string | null>(null);
 
   readonly uniqueMaintEntryDocumentNames = uniqueMaintEntryDocumentNames;
+
+  protected readonly tireConditionUiVisible = FLEET_TIRE_CONDITION_UI_VISIBLE;
 
   maintRowKey(index: number, entry: MaintenanceEntry): string {
     return `${index}:${this.vm().trackMaintenanceEntry(index, entry)}`;

@@ -1,20 +1,76 @@
 <div
   class="profile-drawer__center profile-drawer__center--embedded"
+  [class.profile-drawer__center--spacious]="spaciousLayout()"
   aria-labelledby="profile-center-heading"
 >
-  <div class="profile-drawer__center-embed-head">
-    <h4 id="profile-center-heading" class="profile-drawer__center-embed-title">
-      Centro operativo
-      <span
-        class="profile-drawer__center-embed__privacy-hint"
-        tabindex="0"
-        aria-label="Qué es el centro operativo"
-        [attr.data-tooltip]="operationalCenterTooltip"
-      >
-        <to-icon name="info" [size]="16" />
-      </span>
-    </h4>
-    <p class="profile-drawer__center-embed-meta">{{ operationalCenterStatusLabel() }}</p>
+  @if (!hideEmbedHead()) {
+    <div class="profile-drawer__center-embed-head">
+      <h4 id="profile-center-heading" class="profile-drawer__center-embed-title">
+        Centro operativo
+        <span
+          class="profile-drawer__center-embed__privacy-hint"
+          tabindex="0"
+          aria-label="Qué es el centro operativo"
+          [attr.data-tooltip]="operationalCenterTooltip"
+        >
+          <to-icon name="info" [size]="16" />
+        </span>
+      </h4>
+      <p class="profile-drawer__center-embed-meta">{{ operationalCenterStatusLabel() }}</p>
+    </div>
+  }
+
+  <div class="profile-drawer__address-search">
+    <label
+      class="profile-drawer__address-search-label"
+      [attr.for]="addressSearchInputId"
+    >
+      Buscar dirección o lugar
+    </label>
+    <div class="profile-drawer__address-search-field">
+      <input
+        [id]="addressSearchInputId"
+        class="profile-drawer__address-search-input"
+        type="search"
+        autocomplete="off"
+        placeholder="Ej. Carr. Manzanillo - Minatitlan 304, 28219 Manzanillo, Col."
+        [disabled]="fieldsDisabled()"
+        [value]="addressSearchText()"
+        (input)="onAddressSearchInput($event)"
+        (focus)="onAddressSearchFocus()"
+        aria-autocomplete="list"
+        [attr.aria-expanded]="addressSearchOpen()"
+        [attr.aria-controls]="addressSearchOpen() ? addressSearchListId : null"
+      />
+      @if (addressSearchLoading()) {
+        <p class="profile-drawer__address-search-status" aria-live="polite">Buscando…</p>
+      }
+      @if (addressSearchOpen() && addressSearchResults().length > 0) {
+        <ul
+          [id]="addressSearchListId"
+          class="profile-drawer__address-suggestions"
+          role="listbox"
+        >
+          @for (place of addressSearchResults(); track place.label + place.lat + place.lon) {
+            <li role="presentation">
+              <button
+                type="button"
+                class="profile-drawer__address-suggestion"
+                role="option"
+                (pointerdown)="onPickAddress(place, $event)"
+              >
+                {{ place.label }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <p class="profile-drawer__address-search-hint">
+      Dirección completa o par <strong>latitud, longitud</strong> (ej.
+      <code>19.079932, -104.272652</code>). Sugerencias vía Photon; luego puedes afinar CP y
+      localidad abajo.
+    </p>
   </div>
 
   <div class="profile-drawer__cp-stack">
@@ -23,6 +79,7 @@
         Consultando catálogo postal…
       </p>
     }
+    <div class="profile-drawer__center-fields-panel">
     <div class="profile-drawer__center-fields-grid">
       <div class="profile-drawer__field profile-drawer__field--name">
         <to-input
@@ -87,10 +144,67 @@
         />
       </div>
     </div>
+    </div>
   </div>
 
   <p class="fleet-unit-sec__docs-hint profile-drawer__center-note">
-    Las coordenadas guardadas se muestran desde la configuración de empresa. Solo se recalculan si
-    cambias el CP o la localidad.
+    Si ubicaste el centro con la búsqueda de arriba, las coordenadas del mapa se mantienen aunque
+    elijas otra colonia en la lista. Si buscas solo por CP, al elegir colonia se aproximan
+    coordenadas al asentamiento SEPOMex.
   </p>
+
+  <div class="profile-drawer__center-map-block">
+    <div class="profile-drawer__center-map-head">
+      <span class="profile-drawer__center-map-title">Ubicación en mapa</span>
+      @if (centerMapExternalUrl(); as mapUrl) {
+        <a
+          class="profile-drawer__center-map-link"
+          [href]="mapUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Abrir en OpenStreetMap
+        </a>
+      }
+    </div>
+
+    @if (centerMapPreview(); as preview) {
+      <div class="profile-drawer__center-map-frame-wrap">
+        <div class="profile-drawer__center-map-tiles" aria-hidden="true">
+          @for (url of preview.tileUrls; track url) {
+            <img
+              class="profile-drawer__center-map-tile"
+              [src]="url"
+              alt=""
+              width="256"
+              height="256"
+              loading="lazy"
+              decoding="async"
+            />
+          }
+        </div>
+        <span
+          class="profile-drawer__center-map-pin"
+          [style.left.%]="preview.pinLeftPercent"
+          [style.top.%]="preview.pinTopPercent"
+          aria-hidden="true"
+        ></span>
+      </div>
+      <p class="profile-drawer__center-map-caption">
+        Vista aproximada (3 teselas OSM). ©
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"
+          >OpenStreetMap</a
+        >
+        · usa el enlace de arriba para mapa interactivo.
+      </p>
+    } @else {
+      <div class="profile-drawer__center-map-placeholder" role="status">
+        <to-icon name="mapSearch" [size]="28" aria-hidden="true" />
+        <p>
+          Aún no hay coordenadas para mostrar. Busca un código postal y elige la localidad, o guarda
+          una ubicación ya configurada.
+        </p>
+      </div>
+    }
+  </div>
 </div>

@@ -15,12 +15,18 @@ export interface ClientUpcomingPaymentRow {
   maneuverCode: string;
   dueYmd: string;
   dueLabel: string;
+  /** Saldo pendiente de la maniobra. */
   amount: number;
+  /** Monto pactado (`client_charge`). */
+  chargeAmount?: number;
+  /** Abonos acumulados en la maniobra. */
+  paidAmount?: number;
   badgeVariant: ClientPaymentDueBadgeVariant;
   statusHint: string;
 }
 
 export interface ClientPaymentHistoryRow {
+  paymentId?: string;
   tripId: string;
   maneuverCode: string;
   dueYmd: string;
@@ -29,6 +35,7 @@ export interface ClientPaymentHistoryRow {
   collectedLabel: string;
   amount: number;
   delayDays: number;
+  paymentKind?: 'installment' | 'settlement';
 }
 
 export interface ClientBalanceSummary {

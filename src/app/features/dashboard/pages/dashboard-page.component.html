@@ -173,26 +173,32 @@
             <p class="dashboard-panel__subtitle">{{ upcomingPaymentsSubtitle() }}</p>
           </div>
         </header>
-        <ul class="dashboard-upcoming-list">
-          @for (row of upcomingPayments(); track row.id) {
-            <li class="dashboard-upcoming-list__item">
-              <span class="dashboard-upcoming-list__type">
-                <span class="dashboard-upcoming-list__icon" aria-hidden="true">
-                  <to-icon [name]="row.icon" [size]="14" />
+        @if (upcomingPayments().length === 0) {
+          <p class="dashboard-panel__subtitle dashboard-panel__empty-hint">
+            No hay pagos pendientes (vencidos o hasta fin de mes).
+          </p>
+        } @else {
+          <ul class="dashboard-upcoming-list">
+            @for (row of upcomingPayments(); track row.id) {
+              <li class="dashboard-upcoming-list__item">
+                <span class="dashboard-upcoming-list__type">
+                  <span class="dashboard-upcoming-list__icon" aria-hidden="true">
+                    <to-icon [name]="row.icon" [size]="14" />
+                  </span>
+                  <span class="dashboard-upcoming-list__type-label">{{ row.displayLabel }}</span>
                 </span>
-                <span class="dashboard-upcoming-list__type-label">{{ row.displayLabel }}</span>
-              </span>
-              <span class="dashboard-upcoming-list__amount">{{
-                upcomingPaymentAmountLabel(row)
-              }}</span>
-              <span
-                class="dashboard-upcoming-list__date"
-                [class.dashboard-upcoming-list__date--overdue]="row.overdue"
-                >{{ row.dueLabel }}</span
-              >
-            </li>
-          }
-        </ul>
+                <span class="dashboard-upcoming-list__amount">{{
+                  upcomingPaymentAmountLabel(row)
+                }}</span>
+                <span
+                  class="dashboard-upcoming-list__date"
+                  [class.dashboard-upcoming-list__date--overdue]="row.overdue"
+                  >{{ row.dueLabel }}</span
+                >
+              </li>
+            }
+          </ul>
+        }
       </section>
     } @else if (showUpcomingDepartures()) {
       <section

@@ -154,6 +154,30 @@ describe('buildDashboardUpcomingPayments', () => {
     expect(rows[0]?.dueLabel).toContain('Vencido');
   });
 
+  it('builds rows from flat upcoming-payments projection without nested expense', () => {
+    const items: ExpenseCalendarItem[] = [
+      {
+        entryType: 'actual',
+        sortDate: '2026-07-15',
+        id: 'actual:42',
+        rubroLabel: 'Seguros',
+        conceptLabel: 'Póliza',
+        amount: '5,000.00',
+        currency: 'MXN',
+        dateYmd: '2026-07-15',
+        statusLabel: 'Pendiente',
+        expenseId: 42,
+        kind: 'insurance',
+        relatedUnitLabel: 'T-101',
+      },
+    ];
+
+    const rows = buildDashboardUpcomingPayments(items, range);
+
+    expect(rows.length).toBe(1);
+    expect(rows[0]?.displayLabel).toBe('Seguro - T-101');
+  });
+
   it('excludes unpaid payments after end of month', () => {
     const items: ExpenseCalendarItem[] = [
       actualItem({

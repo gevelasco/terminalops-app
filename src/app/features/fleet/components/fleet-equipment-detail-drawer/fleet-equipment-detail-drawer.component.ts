@@ -11,6 +11,7 @@ import { FleetDetailDrawerShellComponent } from '@features/fleet/components/flee
 import { ToButtonComponent } from '@shared/ui/to-button/to-button.component';
 import { ToConfirmDialogComponent } from '@shared/ui/to-confirm-dialog/to-confirm-dialog.component';
 import { ToIconComponent } from '@shared/ui/to-icon/to-icon.component';
+import { ToInputComponent } from '@shared/ui/to-input/to-input.component';
 import type { Unit } from '@shared/models/logistics.models';
 import { FleetEquipmentDetailCobTabComponent } from './tabs/fleet-equipment-detail-cob-tab.component';
 import { FleetEquipmentDetailFichaTabComponent } from './tabs/fleet-equipment-detail-ficha-tab.component';
@@ -26,6 +27,7 @@ import { FleetEquipmentDetailDrawerFacade } from './fleet-equipment-detail-drawe
     ToButtonComponent,
     ToConfirmDialogComponent,
     ToIconComponent,
+    ToInputComponent,
     FleetEquipmentDetailFichaTabComponent,
     FleetEquipmentDetailMantTabComponent,
     FleetEquipmentDetailCobTabComponent,

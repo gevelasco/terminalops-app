@@ -6,6 +6,7 @@ import {
   normalizePlaceKey,
   type DestinationRateScope,
 } from '@shared/models/destination-rate-scope';
+import { displayMexicanStateLabel } from '@shared/utils/mexico-state-display.util';
 
 export function clientDeliveries(
   client: Pick<Client, 'deliveries'> | null | undefined,
@@ -209,7 +210,11 @@ export function deliveryPlaceLabel(row: ClientDelivery): string {
 
 export function deliveryStateLabel(row: ClientDelivery): string {
   const parsed = parseMexicanCityMunicipalityLine(row.cityMunicipality ?? '');
-  return parsed.state.trim() || row.cityMunicipality?.trim() || '—';
+  const raw = parsed.state.trim() || row.cityMunicipality?.trim() || '';
+  if (!raw) {
+    return '—';
+  }
+  return displayMexicanStateLabel(raw);
 }
 
 export function deliveryMunicipalityLabel(row: ClientDelivery): string {
@@ -229,5 +234,23 @@ export function withClientDeliveries<T extends Pick<Client, 'deliveries'>>(
   return {
     ...client,
     deliveries,
+  };
+}
+
+/** Agrega una ubicación si no duplica la misma clave lógica. */
+export function appendClientDeliveryIfAbsent(
+  client: Client,
+  delivery: ClientDelivery,
+): { client: Client; added: boolean } {
+  const list = client.deliveries ?? [];
+  if (list.some((row) => isSameClientDeliveryLocation(row, delivery))) {
+    return { client, added: false };
+  }
+  const id =
+    delivery.id?.trim() ||
+    `dlv-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return {
+    client: withClientDeliveries(client, [...list, { ...delivery, id }]),
+    added: true,
   };
 }

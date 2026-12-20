@@ -1,5 +1,6 @@
 import type { ExpenseCalendarItem } from '@core/services/api/expenses';
 import { LEDGER_SCHEDULED_EXPENSE_KIND_SET } from '@shared/catalogs/expense-form-options';
+import type { Expense, ExpenseKind } from '@shared/models/logistics.models';
 import type { ToIconName } from '@shared/ui/to-icon/to-icon-paths';
 
 const OPERATIONAL_TZ = 'America/Mexico_City';
@@ -125,6 +126,45 @@ function parseAmount(raw: string | number): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+function isCalendarItemPaid(item: ExpenseCalendarItem, expense: Expense): boolean {
+  if (expense.paidAt != null) {
+    return true;
+  }
+  return item.statusLabel.trim().toLowerCase() === 'pagado';
+}
+
+/** Calendario completo trae `expense`; upcoming-payments suele traer solo proyección plana. */
+function expenseFromCalendarItem(item: ExpenseCalendarItem): Expense | null {
+  if (item.expense) {
+    return item.expense;
+  }
+  const kindRaw = (item.kind ?? '').trim();
+  if (!kindRaw || !SCHEDULED_EXPENSE_KINDS.has(kindRaw)) {
+    return null;
+  }
+  const kind = kindRaw as ExpenseKind;
+  const id =
+    item.expenseId != null
+      ? String(item.expenseId)
+      : item.id.replace(/^actual:/, '');
+  return {
+    id,
+    tripId: '',
+    category: item.conceptLabel,
+    amount: parseAmount(item.amount),
+    currency: item.currency || 'MXN',
+    incurredAt: item.dateYmd,
+    kind,
+    paidAt:
+      item.statusLabel.trim().toLowerCase() === 'pagado' ? item.dateYmd : null,
+    description: item.description,
+    relatedUnitLabel: item.relatedUnitLabel,
+    relatedEquipmentLabel: item.relatedEquipmentLabel,
+    relatedOperatorLabel: item.relatedOperatorLabel,
+    fleetRelationLabel: item.fleetRelationLabel,
+  };
+}
+
 function buildLabelFromExpense(expense: {
   kind: string;
   description?: string;
@@ -172,14 +212,17 @@ export function buildDashboardUpcomingPayments(
   const rows: DashboardUpcomingPaymentRow[] = [];
 
   for (const item of items) {
-    if (item.entryType !== 'actual' || !item.expense) {
+    if (item.entryType !== 'actual') {
       continue;
     }
-    const expense = item.expense;
+    const expense = expenseFromCalendarItem(item);
+    if (!expense) {
+      continue;
+    }
     if (!SCHEDULED_EXPENSE_KINDS.has(expense.kind)) {
       continue;
     }
-    if (expense.paidAt != null) {
+    if (isCalendarItemPaid(item, expense)) {
       continue;
     }
     const dueYmd = (item.dateYmd || '').trim();

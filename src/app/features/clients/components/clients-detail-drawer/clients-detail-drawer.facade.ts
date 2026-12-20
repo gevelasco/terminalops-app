@@ -20,6 +20,7 @@ import { OperationalCentersFeatureService } from '@features/clients/services/ope
 import {
   boolToYesNo,
   buildClientDeliveryPayload,
+  clientContactsEqual,
   normalizeContacts,
   normalizeDeliveries,
   parseOptionalInt,
@@ -34,7 +35,10 @@ import {
   isSameClientDeliveryLocation,
   withClientDeliveries,
 } from '@features/clients/utils/client-deliveries';
-import { clientDeliveryRouteStatusLabel } from '@features/clients/utils/client-delivery-route-link';
+import {
+  clientDeliveryRouteTableStatus,
+  type ClientDeliveryRouteTableStatus,
+} from '@features/clients/utils/client-delivery-route-link';
 import { deriveClientCommercialHealthFromSummary } from '@features/clients/utils/client-commercial-status.util';
 import { formatClientBalanceMoney } from '@features/clients/utils/client-balance-summary';
 import type { ToIconName } from '@shared/ui/to-icon/to-icon-paths';
@@ -43,6 +47,15 @@ import {
   CLIENT_YES_NO_OPTIONS,
   clientCommercialHealthLabel,
 } from '@shared/catalogs/client-form-options';
+import {
+  isoFromLocalDateInput,
+  localDateInputValue,
+} from '@features/trips/utils/datetime-local';
+import { moneyInputToAmount } from '@features/clients/utils/destination-rate-payload';
+import type {
+  ClientPaymentHistoryRow,
+  ClientUpcomingPaymentRow,
+} from '@features/clients/utils/client-balance-summary';
 import {
   TRIP_MANEUVER_PAYMENT_METHOD_OPTIONS,
   tripManeuverPaymentMethodLabel,
@@ -104,20 +117,55 @@ export class ClientsDetailDrawerFacade {
   readonly canDeleteClient = computed(() => isAdminRole(this.session.role()));
   readonly collectionConfirming = signal(false);
   readonly collectionConfirmRequest = signal<{
-    kind: 'confirm' | 'revert';
+    kind: 'confirm' | 'revert' | 'revert-payment';
     tripId: string;
     maneuverCode: string;
+    paymentId?: string;
+    paymentAmount?: number;
+    paymentKind?: 'installment' | 'settlement';
   } | null>(null);
   readonly collectionConfirmOpen = computed(
     () => this.collectionConfirmRequest() !== null,
   );
+  readonly collectionConfirmPaymentDate = signal('');
+  readonly collectionConfirmPaymentDateMax = computed(() => localDateInputValue());
+  readonly collectionConfirmPaymentDateHint = computed(() => {
+    const selected = this.collectionConfirmPaymentDate().trim();
+    const today = localDateInputValue();
+    const formatPaymentDateLabel = (yyyyMmDd: string): string => {
+      const iso = isoFromLocalDateInput(yyyyMmDd);
+      if (!iso) {
+        return yyyyMmDd;
+      }
+      return new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' }).format(new Date(iso));
+    };
+    if (!selected || selected === today) {
+      return `Fecha de pago: hoy (${formatPaymentDateLabel(today)}). Cambia la fecha si el cobro fue otro día.`;
+    }
+    return `Fecha de pago: ${formatPaymentDateLabel(selected)}.`;
+  });
+  readonly collectionConfirmSubmitDisabled = computed(() => {
+    if (this.collectionConfirming()) {
+      return true;
+    }
+    const req = this.collectionConfirmRequest();
+    if (!req || req.kind !== 'confirm') {
+      return false;
+    }
+    const iso = isoFromLocalDateInput(this.collectionConfirmPaymentDate());
+    if (!iso) {
+      return true;
+    }
+    return (
+      this.collectionConfirmPaymentDate().trim() > this.collectionConfirmPaymentDateMax()
+    );
+  });
   readonly canWriteClients = computed(() =>
     this.session.canWriteModule(APP_MODULE_CODES.CLIENTS),
   );
   readonly canWriteTrips = computed(() =>
     this.session.canWriteModule(APP_MODULE_CODES.TRIPS),
   );
-
   readonly yesNoOptions: ToSelectOption[] = CLIENT_YES_NO_OPTIONS;
 
   readonly editName = signal('');
@@ -146,6 +194,49 @@ export class ClientsDetailDrawerFacade {
   readonly rateScope = computed(() =>
     normalizeDestinationRateScope(this.session.destinationRateScope()),
   );
+  readonly clientAbonoSubmitting = signal(false);
+  readonly clientAbonoRequest = signal<{
+    scope: 'client' | 'trip';
+    tripId?: string;
+    maneuverCode?: string;
+    maxAmount: number;
+  } | null>(null);
+  readonly clientAbonoOpen = computed(() => this.clientAbonoRequest() !== null);
+  readonly clientAbonoAmount = signal('');
+  readonly clientAbonoPaymentDate = signal('');
+  readonly clientAbonoPaymentDateHint = computed(() => {
+    const selected = this.clientAbonoPaymentDate().trim();
+    const today = localDateInputValue();
+    const formatLabel = (yyyyMmDd: string): string => {
+      const iso = isoFromLocalDateInput(yyyyMmDd);
+      if (!iso) {
+        return yyyyMmDd;
+      }
+      return new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' }).format(new Date(iso));
+    };
+    if (!selected || selected === today) {
+      return `Fecha de pago: hoy (${formatLabel(today)}). Cambia la fecha si el abono fue otro día.`;
+    }
+    return `Fecha de pago: ${formatLabel(selected)}.`;
+  });
+  readonly clientAbonoSubmitDisabled = computed(() => {
+    if (this.clientAbonoSubmitting()) {
+      return true;
+    }
+    const req = this.clientAbonoRequest();
+    if (!req) {
+      return true;
+    }
+    const amount = moneyInputToAmount(this.clientAbonoAmount());
+    if (amount === undefined || amount <= 0 || amount > req.maxAmount + 0.004) {
+      return true;
+    }
+    const iso = isoFromLocalDateInput(this.clientAbonoPaymentDate());
+    if (!iso) {
+      return true;
+    }
+    return this.clientAbonoPaymentDate().trim() > this.collectionConfirmPaymentDateMax();
+  });
   readonly showDeliveryPostalCodeColumn = computed(
     () => this.rateScope() === 'postal_code',
   );
@@ -167,6 +258,9 @@ export class ClientsDetailDrawerFacade {
   readonly deliveryFormNonce = signal(0);
 
   readonly contacts = signal<ClientContactPerson[]>([]);
+  readonly contactsSectionDirty = computed(() =>
+    !clientContactsEqual(this.contacts(), this.client().contacts ?? []),
+  );
 
   readonly addingContact = signal(false);
   readonly newContactName = signal('');
@@ -415,6 +509,36 @@ export class ClientsDetailDrawerFacade {
     return this.balanceSummary().paymentHistory.some((r) => r.tripId === id);
   }
 
+  canRevertPaymentRow(row: ClientPaymentHistoryRow): boolean {
+    if (!this.canWriteTrips()) {
+      return false;
+    }
+    const paymentId = row.paymentId?.trim();
+    if (paymentId) {
+      return true;
+    }
+    return (
+      row.paymentKind === 'settlement' &&
+      this.canRevertClientCollection(row.tripId)
+    );
+  }
+
+  openPaymentRevertConfirm(row: ClientPaymentHistoryRow): void {
+    if (this.collectionConfirming() || this.saving() || !this.canRevertPaymentRow(row)) {
+      return;
+    }
+    const tripId = row.tripId.trim();
+    const paymentId = row.paymentId?.trim();
+    this.collectionConfirmRequest.set({
+      kind: paymentId ? 'revert-payment' : 'revert',
+      tripId,
+      maneuverCode: row.maneuverCode.trim() || tripId,
+      paymentId,
+      paymentAmount: row.amount,
+      paymentKind: row.paymentKind,
+    });
+  }
+
   openClientCollectionConfirm(
     kind: 'confirm' | 'revert',
     tripId: string,
@@ -433,6 +557,9 @@ export class ClientsDetailDrawerFacade {
     if (kind === 'revert' && !this.canRevertClientCollection(normalizedTripId)) {
       return;
     }
+    this.collectionConfirmPaymentDate.set(
+      kind === 'confirm' ? localDateInputValue() : '',
+    );
     this.collectionConfirmRequest.set({
       kind,
       tripId: normalizedTripId,
@@ -445,6 +572,7 @@ export class ClientsDetailDrawerFacade {
       return;
     }
     this.collectionConfirmRequest.set(null);
+    this.collectionConfirmPaymentDate.set('');
   }
 
   submitCollectionConfirm(): void {
@@ -456,12 +584,56 @@ export class ClientsDetailDrawerFacade {
     if (collected && !this.canConfirmClientCollection(request.tripId)) {
       return;
     }
+    if (request.kind === 'revert-payment') {
+      const paymentId = request.paymentId?.trim();
+      if (!paymentId) {
+        return;
+      }
+      this.collectionConfirming.set(true);
+      this.clientsApi
+        .deleteClientPayment(this.client().id, paymentId)
+        .pipe(
+          catchError(() => {
+            this.toast.show('No se pudo revertir el pago.', 'error');
+            return of(null);
+          }),
+          finalize(() => this.collectionConfirming.set(false)),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe((result) => {
+          if (!result) {
+            return;
+          }
+          this.collectionConfirmRequest.set(null);
+          this.refreshBalanceAfterCollectionChange();
+          const kindLabel =
+            request.paymentKind === 'installment' ? 'Abono' : 'Liquidación';
+          this.toast.show(
+            `${kindLabel} de ${result.maneuverCode} revertido (${this.balanceMoney(result.amount)}).`,
+            'success',
+          );
+        });
+      return;
+    }
+
     if (!collected && !this.canRevertClientCollection(request.tripId)) {
       return;
     }
+    let collectedAt: string | undefined;
+    if (collected) {
+      const iso = isoFromLocalDateInput(this.collectionConfirmPaymentDate());
+      if (
+        !iso ||
+        this.collectionConfirmPaymentDate().trim() > this.collectionConfirmPaymentDateMax()
+      ) {
+        this.toast.show('Indica una fecha de pago válida (no futura).', 'error');
+        return;
+      }
+      collectedAt = iso;
+    }
     this.collectionConfirming.set(true);
     this.tripsApi
-      .patchTripClientCollected(request.tripId, collected)
+      .patchTripClientCollected(request.tripId, collected, collectedAt)
       .pipe(
         catchError(() => {
           this.toast.show(
@@ -480,13 +652,8 @@ export class ClientsDetailDrawerFacade {
           return;
         }
         this.collectionConfirmRequest.set(null);
-        this.balanceContext.invalidateBalances();
-        this.balanceContext.ensureClientBalanceLoaded(
-          this.client().id,
-          this.periodFrom(),
-          this.periodTo(),
-        );
-        this.balanceContext.ensureOverviewLoaded();
+        this.collectionConfirmPaymentDate.set('');
+        this.refreshBalanceAfterCollectionChange();
         this.toast.show(
           collected
             ? `Cobro de ${updated.maneuverCode} confirmado; cuenta como ingreso en reportes.`
@@ -494,6 +661,31 @@ export class ClientsDetailDrawerFacade {
           'success',
         );
       });
+  }
+
+  private refreshBalanceAfterCollectionChange(): void {
+    this.balanceContext.invalidateBalances();
+    this.balanceContext.ensureClientBalanceLoaded(
+      this.client().id,
+      this.periodFrom(),
+      this.periodTo(),
+    );
+    this.balanceContext.ensureOverviewLoaded();
+  }
+
+  collectionConfirmTitle(): string {
+    const req = this.collectionConfirmRequest();
+    if (!req) {
+      return 'Confirmar';
+    }
+    if (req.kind === 'revert-payment') {
+      return req.paymentKind === 'installment' ? 'Revertir abono' : 'Revertir liquidación';
+    }
+    return req.kind === 'revert' ? 'Revertir cobro' : 'Confirmar cobro';
+  }
+
+  collectionConfirmButtonLabel(): string {
+    return this.collectionConfirmTitle();
   }
 
   periodVolumeTotalManeuversLabel(): string {
@@ -543,6 +735,128 @@ export class ClientsDetailDrawerFacade {
     }
     return `${days} días de atraso en promedio`;
   }
+  canRegisterClientAbono(): boolean {
+    return this.canWriteTrips() && this.balanceSummary().receivable > 0;
+  }
+
+  openClientAbono(scope: 'client' | 'trip', tripId?: string, maneuverCode?: string): void {
+    if (this.clientAbonoSubmitting() || this.collectionConfirming() || this.saving()) {
+      return;
+    }
+    const summary = this.balanceSummary();
+    if (scope === 'client') {
+      if (summary.receivable <= 0) {
+        return;
+      }
+      this.clientAbonoRequest.set({
+        scope: 'client',
+        maxAmount: summary.receivable,
+      });
+    } else {
+      const id = tripId?.trim() ?? '';
+      const row = summary.upcomingPayments.find((r) => r.tripId === id);
+      if (!row || row.amount <= 0) {
+        return;
+      }
+      this.clientAbonoRequest.set({
+        scope: 'trip',
+        tripId: id,
+        maneuverCode: maneuverCode?.trim() || row.maneuverCode,
+        maxAmount: row.amount,
+      });
+    }
+    this.clientAbonoAmount.set('');
+    this.clientAbonoPaymentDate.set(localDateInputValue());
+  }
+
+  closeClientAbono(): void {
+    if (this.clientAbonoSubmitting()) {
+      return;
+    }
+    this.resetClientAbonoModal();
+  }
+
+  private resetClientAbonoModal(): void {
+    this.clientAbonoRequest.set(null);
+    this.clientAbonoAmount.set('');
+    this.clientAbonoPaymentDate.set('');
+  }
+
+  submitClientAbono(): void {
+    const request = this.clientAbonoRequest();
+    if (!request || this.clientAbonoSubmitDisabled()) {
+      return;
+    }
+    const amount = moneyInputToAmount(this.clientAbonoAmount());
+    if (amount === undefined || amount <= 0 || amount > request.maxAmount + 0.004) {
+      this.toast.show('Indica un monto de abono válido.', 'error');
+      return;
+    }
+    const paidAt = isoFromLocalDateInput(this.clientAbonoPaymentDate());
+    if (!paidAt) {
+      this.toast.show('Indica una fecha de pago válida (no futura).', 'error');
+      return;
+    }
+    this.clientAbonoSubmitting.set(true);
+    this.clientsApi
+      .postClientPayment(this.client().id, {
+        amount,
+        paidAt,
+        tripId: request.scope === 'trip' ? request.tripId : undefined,
+      })
+      .pipe(
+        catchError(() => {
+          this.toast.show('No se pudo registrar el abono.', 'error');
+          return of(null);
+        }),
+        finalize(() => this.clientAbonoSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        if (!result) {
+          return;
+        }
+        this.resetClientAbonoModal();
+        this.balanceContext.invalidateBalances();
+        this.balanceContext.ensureClientBalanceLoaded(
+          this.client().id,
+          this.periodFrom(),
+          this.periodTo(),
+        );
+        this.balanceContext.ensureOverviewLoaded();
+        const parts = result.allocations.map(
+          (a) => `${this.balanceMoney(a.amount)} → ${a.maneuverCode}`,
+        );
+        const detail = parts.length > 0 ? ` (${parts.join('; ')})` : '';
+        this.toast.show(`Abono registrado${detail}.`, 'success');
+      });
+  }
+
+  upcomingRowHasAbono(row: ClientUpcomingPaymentRow): boolean {
+    return (row.paidAmount ?? 0) > 0;
+  }
+
+  collectionConfirmRemainingAmount(): number {
+    const req = this.collectionConfirmRequest();
+    if (!req || req.kind !== 'confirm') {
+      return 0;
+    }
+    const row = this.balanceSummary().upcomingPayments.find(
+      (r) => r.tripId === req.tripId,
+    );
+    return row?.amount ?? 0;
+  }
+
+  paymentHistoryKindLabel(row: ClientPaymentHistoryRow): string {
+    return row.paymentKind === 'installment' ? 'Abono' : 'Liquidación';
+  }
+
+  paymentHistoryKindMetaClass(row: ClientPaymentHistoryRow): string {
+    return row.paymentKind === 'installment'
+      ? 'clients-balance-pay-table__amount-meta'
+      : 'clients-balance-pay-table__amount-meta clients-balance-pay-table__amount-meta--settlement';
+  }
+
 
   avgDelayDaysMod(): 'success' | 'warning' | 'danger' | '' {
     const days = this.balanceSummary().avgDelayDays;
@@ -925,10 +1239,10 @@ export class ClientsDetailDrawerFacade {
       });
   }
 
-  deliveryRouteLinkLabel(delivery: ClientDelivery): string {
+  deliveryRouteTableStatus(delivery: ClientDelivery): ClientDeliveryRouteTableStatus {
     const centers = this.centersFeature.centers();
     const primary = centers.find((c) => c.isDefault) ?? centers[0] ?? null;
-    return clientDeliveryRouteStatusLabel(delivery, {
+    return clientDeliveryRouteTableStatus(delivery, {
       scope: this.rateScope(),
       rates: this.ratesFeature.rates(),
       primaryOriginCenterId: primary?.id?.trim() ?? null,
@@ -955,6 +1269,9 @@ export class ClientsDetailDrawerFacade {
   }
 
   saveContacts(): void {
+    if (!this.contactsSectionDirty()) {
+      return;
+    }
     const base = this.client();
     const updated: Client = {
       ...base,

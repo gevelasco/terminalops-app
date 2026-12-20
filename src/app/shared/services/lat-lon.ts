@@ -21,6 +21,19 @@ export function isValidLatLon(value: LatLon | null | undefined): value is LatLon
   );
 }
 
+/** Distancia aproximada en km (esfera WGS84). */
+export function haversineKm(a: LatLon, b: LatLon): number {
+  const r = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+  const lat1 = (a.lat * Math.PI) / 180;
+  const lat2 = (b.lat * Math.PI) / 180;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 2 * r * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
 export function latLonFromPrefill(
   latitude: unknown,
   longitude: unknown,

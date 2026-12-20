@@ -14,6 +14,7 @@ to-select {
 .operator-ident-photo {
   display: flex;
   align-items: flex-start;
+  flex-wrap: wrap;
   gap: 0.85rem 1rem;
   padding: 0.65rem 0.75rem;
   border-radius: var(--to-radius-md);
@@ -127,10 +128,18 @@ to-select {
   border: 0;
 }
 
+.operator-ident-photo__alias {
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.25rem;
+}
+
 .operator-ident-photo__meta {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  flex: 1;
+  min-width: min(100%, 14rem);
   min-width: 0;
   padding-top: 0.15rem;
 }

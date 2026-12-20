@@ -47,9 +47,24 @@
   table-layout: fixed;
 }
 
-.clients-balance-pay-table th:last-child,
-.clients-balance-pay-table td:last-child {
-  padding-right: 0;
+.clients-balance-pay-table--upcoming th:nth-child(1),
+.clients-balance-pay-table--upcoming td:nth-child(1) {
+  width: 23%;
+}
+
+.clients-balance-pay-table--upcoming th:nth-child(2),
+.clients-balance-pay-table--upcoming td:nth-child(2) {
+  width: 17%;
+}
+
+.clients-balance-pay-table--upcoming th:nth-child(3),
+.clients-balance-pay-table--upcoming td:nth-child(3) {
+  width: 24%;
+}
+
+.clients-balance-pay-table--upcoming th:nth-child(4),
+.clients-balance-pay-table--upcoming td:nth-child(4) {
+  width: 20%;
 }
 
 .clients-balance-pay-table__status {
@@ -64,8 +79,11 @@
 
 .clients-balance-pay-table__action-head,
 .clients-balance-pay-table__action-cell {
-  width: 2.75rem;
+  width: 5.25rem;
+  max-width: 5.25rem;
+  padding-right: 0.25rem;
   text-align: center;
+  vertical-align: middle;
 }
 
 .clients-balance-pay-table__action-tooltip {
@@ -130,12 +148,69 @@
   transform: translateX(-50%) rotate(45deg) translateY(0);
 }
 
-.clients-balance-pay-table__confirm {
+.clients-balance-highlight__dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.clients-balance-highlight__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.clients-balance-abono-cta {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.clients-balance-pay-table__actions {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.35rem;
+  max-width: 100%;
+}
+
+.clients-balance-pay-table__amount {
+  vertical-align: middle;
+}
+
+.clients-balance-pay-table__amount-main {
+  font-weight: 600;
+  color: var(--to-color-text);
+}
+
+.clients-balance-pay-table__amount-meta {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--to-color-text-muted);
+}
+
+.clients-balance-pay-table__amount-meta--settlement {
+  color: color-mix(in srgb, var(--to-color-primary) 70%, var(--to-color-text-muted));
+  font-weight: 600;
+}
+
+.clients-balance-pay-table__kind {
+  margin-left: 0.35rem;
+  vertical-align: middle;
+}
+
+.clients-balance-pay-table__icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   width: 1.75rem;
   height: 1.75rem;
+  padding: 0;
   border: 1px solid color-mix(in srgb, var(--to-color-primary) 35%, transparent);
   border-radius: 0.4rem;
   background: color-mix(in srgb, var(--to-color-primary) 8%, transparent);
@@ -196,4 +271,14 @@
   margin: 0;
   color: var(--to-color-text-muted);
   line-height: 1.5;
+}
+
+.clients-balance-confirm-hint {
+  margin-top: 0.75rem;
+}
+
+.clients-balance-confirm-date {
+  display: block;
+  margin-top: 0.875rem;
+  margin-bottom: 1.25rem;
 }

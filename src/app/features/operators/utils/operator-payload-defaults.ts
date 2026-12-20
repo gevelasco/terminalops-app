@@ -113,6 +113,7 @@ export function defaultOperatorShell(
     licenseEndorsements: '',
     phoneSecondary: '',
     address: '',
+    alias: '',
     companyHireDate: '',
     employmentContractType: '',
     paymentSchedule: 'maneuver',

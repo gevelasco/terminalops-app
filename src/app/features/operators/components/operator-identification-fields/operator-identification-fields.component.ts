@@ -29,6 +29,7 @@ export class OperatorIdentificationFieldsComponent {
   readonly photoDisabled = input(false);
 
   readonly fullName = model('');
+  readonly alias = model('');
   readonly birthDate = model('');
   readonly curp = model('');
   readonly rfc = model('');

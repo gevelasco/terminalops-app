@@ -16,6 +16,17 @@ import {
   resolveFleetCoverageConfirmDueDate,
   subscribeFleetCoverageExpensesPage,
 } from '@features/fleet/utils/fleet-coverage-payment.util';
+import {
+  fleetCoveragePaymentConfirmDateHint,
+  fleetCoveragePaymentConfirmModalTitle,
+  fleetCoveragePaymentConfirmSubmitDisabled,
+  type FleetCoveragePaymentConfirmKind,
+  type FleetCoveragePaymentConfirmRequest,
+} from '@features/fleet/utils/fleet-coverage-payment-confirm.util';
+import {
+  isoFromLocalDateInput,
+  localDateInputValue,
+} from '@features/trips/utils/datetime-local';
 import { SessionService } from '@core/services/state/session';
 import { PlanEntitlementService } from '@shared/billing/plan-entitlement.service';
 import { APP_MODULE_CODES } from '@shared/models/app-modules.models';
@@ -176,6 +187,7 @@ import {
   FLEET_RESOURCE_VISIBILITY_OPTIONS,
   FLEET_MAINTENANCE_TYPE_OPTIONS,
   FLEET_TIRE_CONDITION_OPTIONS,
+  FLEET_TIRE_CONDITION_UI_VISIBLE,
 } from '@shared/catalogs/fleet-form-options';
 import { EXPENSE_PAYMENT_METHOD_OPTIONS } from '@shared/catalogs/expense-form-options';
 import { expensePaymentMethodLabel } from '@features/expenses/utils/expense-row-labels';
@@ -258,6 +270,28 @@ export class FleetUnitDetailDrawerFacade {
 
   readonly drawerLoading = signal(false);
   readonly saving = signal(false);
+  readonly coveragePaymentConfirmRequest = signal<FleetCoveragePaymentConfirmRequest | null>(
+    null,
+  );
+  readonly coveragePaymentConfirmOpen = computed(
+    () => this.coveragePaymentConfirmRequest() !== null,
+  );
+  readonly coveragePaymentConfirmDate = signal('');
+  readonly coveragePaymentConfirmDateMax = computed(() => localDateInputValue());
+  readonly coveragePaymentConfirmDateHint = computed(() =>
+    fleetCoveragePaymentConfirmDateHint(this.coveragePaymentConfirmDate()),
+  );
+  readonly coveragePaymentConfirmSubmitDisabled = computed(() =>
+    fleetCoveragePaymentConfirmSubmitDisabled(
+      this.saving(),
+      this.coveragePaymentConfirmRequest() !== null,
+      this.coveragePaymentConfirmDate(),
+    ),
+  );
+  readonly coveragePaymentConfirmModalTitle = computed(() => {
+    const kind = this.coveragePaymentConfirmRequest()?.kind;
+    return kind ? fleetCoveragePaymentConfirmModalTitle(kind) : 'Confirmar pago';
+  });
   private readonly insurancePaymentExpenses = signal<Expense[]>([]);
   private insurancePaymentExpensesLoadId = 0;
   private readonly gpsPaymentExpenses = signal<Expense[]>([]);
@@ -1568,7 +1602,7 @@ export class FleetUnitDetailDrawerFacade {
   }
 
   canEditTireCondition(): boolean {
-    return this.canWriteFleet();
+    return FLEET_TIRE_CONDITION_UI_VISIBLE && this.canWriteFleet();
   }
 
   startEditTireCondition(): void {
@@ -2376,10 +2410,61 @@ export class FleetUnitDetailDrawerFacade {
     if (!dueDate) {
       return;
     }
-    this.confirmInsurancePaymentCycle(dueDate);
+    this.openCoveragePaymentConfirm('insurance', dueDate);
   }
 
   confirmInsurancePaymentCycle(dueDate: string): void {
+    if (!this.canWriteFleet() || this.saving()) {
+      return;
+    }
+    this.openCoveragePaymentConfirm('insurance', dueDate);
+  }
+
+  openCoveragePaymentConfirm(
+    kind: FleetCoveragePaymentConfirmKind,
+    dueDate: string,
+  ): void {
+    if (!this.canWriteFleet() || this.saving()) {
+      return;
+    }
+    const normalized = dueDate.trim();
+    if (!normalized) {
+      return;
+    }
+    this.coveragePaymentConfirmDate.set(localDateInputValue());
+    this.coveragePaymentConfirmRequest.set({ kind, dueDate: normalized });
+  }
+
+  closeCoveragePaymentConfirm(): void {
+    if (this.saving()) {
+      return;
+    }
+    this.clearCoveragePaymentConfirm();
+  }
+
+  submitCoveragePaymentConfirm(): void {
+    const request = this.coveragePaymentConfirmRequest();
+    if (!request || this.coveragePaymentConfirmSubmitDisabled()) {
+      return;
+    }
+    const paidAtIso = isoFromLocalDateInput(this.coveragePaymentConfirmDate());
+    if (!paidAtIso) {
+      this.toast.show('Indica una fecha de pago válida (no futura).', 'error');
+      return;
+    }
+    if (request.kind === 'insurance') {
+      this.runInsurancePaymentCycle(request.dueDate, paidAtIso);
+      return;
+    }
+    this.runGpsPaymentCycle(request.dueDate, paidAtIso);
+  }
+
+  private clearCoveragePaymentConfirm(): void {
+    this.coveragePaymentConfirmRequest.set(null);
+    this.coveragePaymentConfirmDate.set('');
+  }
+
+  private runInsurancePaymentCycle(dueDate: string, paidAtIso: string): void {
     if (!this.canWriteFleet() || this.saving()) {
       return;
     }
@@ -2389,11 +2474,13 @@ export class FleetUnitDetailDrawerFacade {
       destroyRef: this.destroyRef,
       schedule: this.insurancePaymentSchedule(),
       dueDate,
+      paidAtIso,
       successMessage: 'Pago de póliza registrado.',
       missingExpenseMessage:
         'No se encontró el gasto asociado. Edita la cobertura para regenerar.',
       setSaving: (saving) => this.saving.set(saving),
       onSuccess: () => {
+        this.clearCoveragePaymentConfirm();
         this.reloadInsurancePaymentExpenses();
         this.fleetFeature.refreshInsuranceTableCompliance();
       },
@@ -2479,10 +2566,17 @@ export class FleetUnitDetailDrawerFacade {
     if (!dueDate) {
       return;
     }
-    this.confirmGpsPaymentCycle(dueDate);
+    this.openCoveragePaymentConfirm('gps', dueDate);
   }
 
   confirmGpsPaymentCycle(dueDate: string): void {
+    if (!this.canWriteFleet() || this.saving()) {
+      return;
+    }
+    this.openCoveragePaymentConfirm('gps', dueDate);
+  }
+
+  private runGpsPaymentCycle(dueDate: string, paidAtIso: string): void {
     if (!this.canWriteFleet() || this.saving()) {
       return;
     }
@@ -2492,11 +2586,15 @@ export class FleetUnitDetailDrawerFacade {
       destroyRef: this.destroyRef,
       schedule: this.gpsPaymentSchedule(),
       dueDate,
+      paidAtIso,
       successMessage: 'Pago de GPS registrado.',
       missingExpenseMessage:
         'No se encontró el gasto asociado. Edita la cobertura para regenerar.',
       setSaving: (saving) => this.saving.set(saving),
-      onSuccess: () => this.reloadGpsPaymentExpenses(),
+      onSuccess: () => {
+        this.clearCoveragePaymentConfirm();
+        this.reloadGpsPaymentExpenses();
+      },
     });
   }
 

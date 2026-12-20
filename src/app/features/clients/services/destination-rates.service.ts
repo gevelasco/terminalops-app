@@ -31,6 +31,8 @@ export class DestinationRatesFeatureService {
   private readonly photon = inject(PhotonPlaceSearchService);
   private readonly requestGen = createRequestGeneration();
   private readonly coordsBackfillQueued = new Set<string>();
+  private readonly coordsBackfillPending: DestinationRate[] = [];
+  private coordsBackfillPumpActive = false;
   private readonly detailGen = createRequestGeneration();
 
   private readonly _rates = signal<readonly DestinationRate[]>([]);
@@ -258,7 +260,12 @@ export class DestinationRatesFeatureService {
     if (this.disposed) {
       return;
     }
+    let enqueued = 0;
+    const maxPerList = 8;
     for (const rate of list) {
+      if (enqueued >= maxPerList) {
+        break;
+      }
       if (this.rateHasDestinationCoords(rate)) {
         continue;
       }
@@ -269,17 +276,37 @@ export class DestinationRatesFeatureService {
         continue;
       }
       this.coordsBackfillQueued.add(rate.id);
-      this.backfillDestinationCoords(rate)
-        .pipe(catchError(() => of(null)))
-        .subscribe((updated) => {
-          if (!updated || this.disposed) {
-            return;
-          }
+      this.coordsBackfillPending.push(rate);
+      enqueued += 1;
+    }
+    this.pumpCoordsBackfill();
+  }
+
+  /** Un geocode a la vez para no saturar Photon ni el API con PATCH. */
+  private pumpCoordsBackfill(): void {
+    if (this.disposed || this.coordsBackfillPumpActive) {
+      return;
+    }
+    const rate = this.coordsBackfillPending.shift();
+    if (!rate) {
+      return;
+    }
+    this.coordsBackfillPumpActive = true;
+    this.backfillDestinationCoords(rate)
+      .pipe(
+        catchError(() => of(null)),
+        finalize(() => {
+          this.coordsBackfillPumpActive = false;
+          this.pumpCoordsBackfill();
+        }),
+      )
+      .subscribe((updated) => {
+        if (updated && !this.disposed) {
           this._rates.update((rows) =>
             rows.map((row) => (row.id === updated.id ? { ...row, ...updated } : row)),
           );
-        });
-    }
+        }
+      });
   }
 
   private rateHasDestinationCoords(rate: DestinationRate): boolean {
@@ -333,5 +360,8 @@ export class DestinationRatesFeatureService {
     this._loading.set(false);
     this._detailLoading.set(false);
     this.initialLoadStarted = false;
+    this.coordsBackfillPending.length = 0;
+    this.coordsBackfillQueued.clear();
+    this.coordsBackfillPumpActive = false;
   }
 }

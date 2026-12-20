@@ -1,6 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { forkJoin, map, Observable, throwError } from 'rxjs';
+import type { ExpenseCalendarItem } from '@core/services/api/expenses';
 import {
   DashboardInsights,
   mapApiDashboardInsights,
@@ -42,5 +43,22 @@ export class DashboardService {
       summary: this.getSummary(),
       insights: this.getInsights(),
     });
+  }
+
+  getUpcomingPaymentCalendarItems(
+    from: string,
+    to: string,
+  ): Observable<ExpenseCalendarItem[]> {
+    const companyId = this.session.companyId()?.trim();
+    if (!companyId) {
+      return throwError(() => new Error('No hay empresa en sesión'));
+    }
+    const params = new HttpParams().set('from', from).set('to', to);
+    return this.http
+      .get<{ items: unknown[] }>(
+        companyResourceUrl(companyId, 'dashboard/upcoming-payments'),
+        { params },
+      )
+      .pipe(map((res) => (res.items ?? []) as ExpenseCalendarItem[]));
   }
 }

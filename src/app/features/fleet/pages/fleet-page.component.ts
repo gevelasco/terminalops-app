@@ -149,6 +149,9 @@ export class FleetPageComponent implements OnInit {
         return;
       }
       fleetEpochBaseline = epoch;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        return;
+      }
       const tab = this.tab();
       this.fleet.refreshFleetModule({
         skipExpenses: tab !== 'units' && tab !== 'equipment',

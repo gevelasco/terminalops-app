@@ -53,6 +53,8 @@ import {
 } from '@shared/ui/to-segment-control/to-segment-control.component';
 import { ProfileDrawerOperationTabComponent } from './profile-drawer-operation-tab.component';
 
+export type OpConfigNavSection = 'sec-operacion' | 'sec-politicas' | 'sec-centro';
+
 type DisableConfirmKind =
   | 'maintenance'
   | 'diesel'
@@ -104,6 +106,16 @@ export class ProfileDrawerConfigTabComponent {
     { id: 'state', label: 'Por Estados' },
   ];
   readonly saving = signal(false);
+  readonly activeNavSection = signal<OpConfigNavSection>('sec-operacion');
+
+  readonly configNavSections: readonly {
+    id: OpConfigNavSection;
+    label: string;
+  }[] = [
+    { id: 'sec-operacion', label: 'Operación y gastos' },
+    { id: 'sec-politicas', label: 'Políticas' },
+    { id: 'sec-centro', label: 'Centro operativo' },
+  ];
 
   readonly canUseDieselAutomatic = this.planEntitlements.canUseDieselAutomatic;
   readonly canUseMaintenancePolicy = this.planEntitlements.canUseMaintenancePolicy;
@@ -137,6 +149,30 @@ export class ProfileDrawerConfigTabComponent {
     resolveOperationalControlExpenseLabel(this.draftOperationalControlLabel()),
   );
 
+  /** Re-evalúa cuando cambian borradores (incl. centro operativo en hijo). */
+  readonly showPendingChanges = computed(() => {
+    this.draftMaintenanceMode();
+    this.draftKmInterval();
+    this.draftDatePeriod();
+    this.draftMaintenanceProvisionPercent();
+    this.draftFuelPaymentMethod();
+    this.draftTollsPaymentMethod();
+    this.draftPerDiemPaymentMethod();
+    this.draftControlPaymentMethod();
+    this.draftOperationalControlLabel();
+    this.draftDieselControlEnabled();
+    this.draftPaymentReminderDays();
+    this.draftDestinationRateScope();
+    const op = this.operationTabRef();
+    if (op) {
+      op.centerCp();
+      op.centerName();
+      op.centerLocalityKey();
+      op.centerSettlements();
+    }
+    return this.hasPendingChanges();
+  });
+
   readonly pendingDisableKind = signal<DisableConfirmKind | null>(null);
   private pendingMaintenanceMode = signal<CompanyMaintenancePolicyMode | null>(null);
   private pendingRateScope = signal<DestinationRateScope | null>(null);
@@ -150,6 +186,64 @@ export class ProfileDrawerConfigTabComponent {
 
   constructor() {
     this.loadDraftFromSession();
+  }
+
+  selectConfigSection(section: OpConfigNavSection): void {
+    if (this.activeNavSection() === section) {
+      return;
+    }
+    this.activeNavSection.set(section);
+  }
+
+  configNavStatus(section: OpConfigNavSection): string {
+    switch (section) {
+      case 'sec-operacion':
+        return `Diésel ${this.dieselSummaryLabel().toLowerCase()}`;
+      case 'sec-politicas':
+        return `${this.serviceSummaryText()} · ${this.tariffSummaryText()}`;
+      case 'sec-centro': {
+        const draftName = this.operationTabRef()?.centerName()?.trim();
+        if (draftName) {
+          return draftName;
+        }
+        const savedName = this.session.operationalCenterName()?.trim();
+        return savedName && savedName.length > 0 ? savedName : 'Ubicación base';
+      }
+    }
+  }
+
+  intelligentStatusLabel(): string {
+    return this.controlStatusLabel(
+      this.session.operationalAnalysisEnabled(),
+      this.session.operationalAnalysisChangedAt(),
+    );
+  }
+
+  dieselSummaryLabel(): string {
+    return this.draftDieselControlEnabled() ? 'Activado' : 'Desactivado';
+  }
+
+  serviceSummaryText(): string {
+    const mode = this.draftMaintenanceMode();
+    const tab = this.maintenancePolicyTabs.find((t) => t.id === mode);
+    const label = tab?.label ?? 'Manual';
+    if (mode === 'km') {
+      const km = this.draftKmInterval().trim();
+      return km ? `${label} · ${km}` : label;
+    }
+    if (mode === 'date') {
+      const opt = this.maintDatePeriodOptions.find((o) => o.value === this.draftDatePeriod());
+      return opt ? `${label} · ${opt.label}` : label;
+    }
+    return label;
+  }
+
+  tariffSummaryText(): string {
+    return destinationRateScopeLabel(this.draftDestinationRateScope());
+  }
+
+  operationalCenterStatusLabel(): string {
+    return this.controlStatusLabel(true, this.session.operationalCenterChangedAt());
   }
 
   maintenanceStatusLabel(): string {
@@ -172,13 +266,6 @@ export class ProfileDrawerConfigTabComponent {
       );
     }
     return 'Control manual por unidad';
-  }
-
-  intelligentStatusLabel(): string {
-    return this.controlStatusLabel(
-      this.session.operationalAnalysisEnabled(),
-      this.session.operationalAnalysisChangedAt(),
-    );
   }
 
   dieselControlStatusLabel(): string {
@@ -589,6 +676,13 @@ export class ProfileDrawerConfigTabComponent {
     return TRIP_AUTO_EXPENSE_PAYMENT_METHOD_OPTIONS.some(
       (option) => option.value === value.trim(),
     );
+  }
+
+  private hasPendingChanges(): boolean {
+    if (this.operationTabRef()?.collectOperationPatch()) {
+      return true;
+    }
+    return this.buildConfigPatch() != null;
   }
 
   private controlStatusLabel(enabled: boolean, changedAt: string | null | undefined): string {

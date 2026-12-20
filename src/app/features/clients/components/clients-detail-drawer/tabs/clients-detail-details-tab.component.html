@@ -377,7 +377,11 @@
                         } @else {
                           <td>{{ vm.deliveryStateLabel(d) }}</td>
                         }
-                        <td>{{ vm.deliveryRouteLinkLabel(d) }}</td>
+                        <td>
+                          <app-client-delivery-route-status
+                            [status]="vm.deliveryRouteTableStatus(d)"
+                          />
+                        </td>
                       </tr>
                     }
                   </tbody>
@@ -423,7 +427,11 @@
                         } @else {
                           <td>{{ vm.deliveryStateLabel(d) }}</td>
                         }
-                        <td>{{ vm.deliveryRouteLinkLabel(d) }}</td>
+                        <td>
+                          <app-client-delivery-route-status
+                            [status]="vm.deliveryRouteTableStatus(d)"
+                          />
+                        </td>
                         <td class="clients-contact-td--remove">
                           <to-icon-button
                             label="Eliminar ubicación"
@@ -474,31 +482,49 @@
             >
               Personas de contacto
             </p>
-            @if (vm.canWriteClients() && vm.editingSection() === "contacts" && !vm.addingContact()) {
-              <to-button
-                type="button"
-                variant="outline"
-                size="sm"
-                [disabled]="vm.saving()"
-                (click)="vm.openContactForm()"
-              >
-                <span class="fleet-unit-detail__maint-add-label">
-                  <svg
-                    class="fleet-unit-detail__maint-add-icon"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      fill="currentColor"
-                      d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
-                    />
-                  </svg>
-                  Contacto
-                </span>
-              </to-button>
-            }
+            <div class="clients-contact-header-actions">
+              @if (vm.canWriteClients() && vm.editingSection() === "contacts" && !vm.addingContact()) {
+                <to-button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  [disabled]="vm.saving()"
+                  (click)="vm.openContactForm()"
+                >
+                  <span class="fleet-unit-detail__maint-add-label">
+                    <svg
+                      class="fleet-unit-detail__maint-add-icon"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="currentColor"
+                        d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
+                      />
+                    </svg>
+                    Contacto
+                  </span>
+                </to-button>
+              }
+              @if (
+                vm.canWriteClients() &&
+                vm.editingSection() === "contacts" &&
+                !vm.contactsSectionDirty() &&
+                !vm.addingContact()
+              ) {
+                <to-button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="vm.saving()"
+                  (click)="vm.cancelSectionEdit()"
+                >
+                  Listo
+                </to-button>
+              }
+            </div>
             @if (vm.showClientEdit("contacts")) {
               <button
                 type="button"
@@ -639,30 +665,32 @@
                 </table>
               </div>
             }
-            <div
-              class="fleet-unit-sec__edit-actions"
-              style="margin-top: 0.65rem"
-            >
-              <to-button
-                type="button"
-                variant="outline"
-                size="sm"
-                [disabled]="vm.saving()"
-                (click)="vm.cancelSectionEdit()"
+            @if (vm.contactsSectionDirty()) {
+              <div
+                class="fleet-unit-sec__edit-actions"
+                style="margin-top: 0.65rem"
               >
-                Cancelar
-              </to-button>
-              <to-button
-                type="button"
-                variant="primary"
-                size="sm"
-                [disabled]="vm.saving()"
-                (click)="vm.saveContacts()"
-              >
-                <to-icon name="save" [size]="14" />
-                {{ vm.saving() ? "Guardando…" : "Guardar" }}
-              </to-button>
-            </div>
+                <to-button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  [disabled]="vm.saving()"
+                  (click)="vm.cancelSectionEdit()"
+                >
+                  Cancelar
+                </to-button>
+                <to-button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  [disabled]="vm.saving()"
+                  (click)="vm.saveContacts()"
+                >
+                  <to-icon name="save" [size]="14" />
+                  {{ vm.saving() ? "Guardando…" : "Guardar" }}
+                </to-button>
+              </div>
+            }
           }
         </div>
       </section>

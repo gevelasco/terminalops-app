@@ -23,11 +23,6 @@ import {
   fleetComplianceIconsForEquipment,
   fleetComplianceIconsForUnit,
 } from '@features/fleet/utils/fleet-compliance-icons.util';
-import {
-  gpsExpensesForUnit,
-  insuranceExpensesForEquipment,
-  insuranceExpensesForUnit,
-} from '@features/fleet/utils/fleet-coverage-expenses.util';
 import { ToastService } from '@core/notifications/toast.service';
 import { SessionService } from '@core/services/state/session';
 import { PlanEntitlementService } from '@shared/billing/plan-entitlement.service';
@@ -82,15 +77,28 @@ import {
   detectDestinationRateManualEdits,
 } from '@features/trips/utils/trips-new-drawer-destination-rate-suggestion.util';
 import {
+  appendClientDeliveryIfAbsent,
   deliveryMunicipalityLabel,
   deliveryStateLabel,
   findClientDeliveryForRoute,
   findClientDeliveryForScopedDestination,
-  scopedClientDeliveryOptions,
   uniqueClientDeliveryPostalCodes,
   validClientDeliveriesForScope,
 } from '@features/clients/utils/client-deliveries';
+import {
+  buildClientDeliveryPayload,
+  validateClientDeliveryLocation,
+} from '@features/clients/utils/client-payload';
+import { DestinationRatePlaceComboboxComponent } from '@features/clients/components/destination-rate-location-fields/destination-rate-place-combobox.component';
 import type { Client } from '@shared/models/client.models';
+import {
+  clientDestinationPickOptions,
+  findClientDeliveryForDestinationPick,
+  isTripsClientDestinationPickNew,
+} from '@features/trips/utils/trips-client-destination-pick.util';
+import { MexicoGeoStateService } from '@shared/services/mexico-geo-state.service';
+import { MexicoMunicipalitiesService } from '@shared/services/mexico-municipalities.service';
+import { displayMexicanStateLabel } from '@shared/utils/mexico-state-display.util';
 import type { DestinationRate } from '@shared/models/destination-rate.models';
 import {
   normalizeDestinationRateScope,
@@ -107,6 +115,7 @@ import {
 import { isFleetResourceActive } from '@shared/utils/fleet-resource-active';
 import { resourceIdsEqual } from '@shared/utils/resource-id';
 import { TripsService as TripsApiService } from '@core/services/api/trips';
+import { ClientsService } from '@services/api/clients';
 import { UnitsService } from '@core/services/api/units';
 import { DestinationRatesService as DestinationRatesApiService } from '@core/services/api/destination-rates';
 import { TripsFeatureService } from '@features/trips/services/trips.service';
@@ -227,6 +236,7 @@ import type { TripDocumentKind } from '@shared/models/logistics.models';
     ToFleetBrandComboboxComponent,
     CargoDescriptionComboboxComponent,
     DestinationCpComboboxComponent,
+    DestinationRatePlaceComboboxComponent,
     ToSegmentControlComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -252,6 +262,9 @@ export class TripsNewDrawerComponent {
   private readonly tripEvaluation = inject(TripEvaluationService);
   private readonly tripsApi = inject(TripsApiService);
   private readonly unitsApi = inject(UnitsService);
+  private readonly clientsApi = inject(ClientsService);
+  private readonly mexicoGeo = inject(MexicoGeoStateService);
+  private readonly mexicoMunicipalities = inject(MexicoMunicipalitiesService);
   private readonly destroyRef = inject(DestroyRef);
   readonly catalog = inject(TripsFormCatalogService);
   readonly loadPlacesCatalog = inject(TripLoadPlacesFeatureService);
@@ -341,10 +354,7 @@ export class TripsNewDrawerComponent {
     } else if (!stateName) {
       return null;
     }
-    const clientId = this.clientId().trim();
-    const client = clientId
-      ? this.catalog.clients().find((c) => c.id === clientId)
-      : undefined;
+    const client = this.selectedFormClient();
     const linkedDelivery =
       scope === 'postal_code'
         ? findClientDeliveryForRoute(client, cp, destLocality)
@@ -378,7 +388,7 @@ export class TripsNewDrawerComponent {
   });
 
   /** Nombre de la localidad de destino seleccionada (para match de tarifa). */
-  private readonly destinationLocalityName = computed(() => {
+  readonly destinationLocalityName = computed(() => {
     const scoped = this.destinationLocalityText().trim();
     if (this.destinationRateScope() !== 'postal_code') {
       return scoped || this.destinationMunicipalityName().trim();
@@ -454,6 +464,9 @@ export class TripsNewDrawerComponent {
   /** Copias mutables para inputs con `prefetchMode` (evita NG4 readonly→mutable). */
   readonly pickerClients = computed((): Client[] => [...this.catalog.clients()]);
 
+  /** Expediente del cliente elegido (entregas, condiciones de pago); no el catálogo picker. */
+  private readonly formClientDetail = signal<Client | null>(null);
+
   readonly selectedFormClient = computed(() => {
     if (!this.includeClientBilling()) {
       return undefined;
@@ -462,7 +475,11 @@ export class TripsNewDrawerComponent {
     if (!id) {
       return undefined;
     }
-    return this.catalog.clients().find((c) => c.id === id);
+    const detail = this.formClientDetail();
+    if (detail && detail.id === id) {
+      return detail;
+    }
+    return undefined;
   });
 
   readonly destinationCpSuggestions = computed(() =>
@@ -481,36 +498,57 @@ export class TripsNewDrawerComponent {
     return 'Ej. 77560';
   });
 
-  readonly scopedDeliverySelectOptions = computed((): ToSelectOption[] =>
-    scopedClientDeliveryOptions(
-      this.selectedFormClient(),
-      this.destinationRateScope(),
-    ).map((opt) => ({ value: opt.value, label: opt.label })),
+  readonly clientDestinationSelectOptions = computed(() =>
+    this.includeClientBilling() && this.clientId().trim()
+      ? clientDestinationPickOptions(
+          this.selectedFormClient(),
+          this.destinationRateScope(),
+        )
+      : [],
   );
 
-  readonly scopedDestinationSelectLabel = computed(() => {
-    const scope = this.destinationRateScope();
-    if (scope === 'state') {
-      return 'Estado destino';
-    }
-    if (scope === 'municipality') {
-      return 'Lugar de destino';
-    }
-    return 'Destino';
+  readonly destinationPickKey = signal('');
+
+  readonly destinationIsNewPick = computed(() =>
+    isTripsClientDestinationPickNew(this.destinationPickKey()),
+  );
+
+  readonly destinationUsesClientPick = computed(
+    () =>
+      this.includeClientBilling() &&
+      !!this.clientId().trim() &&
+      !!this.destinationPickKey().trim() &&
+      !this.destinationIsNewPick(),
+  );
+
+  readonly destinationPickSummary = computed(() => {
+    const opt = this.clientDestinationSelectOptions().find(
+      (o) => o.value === this.destinationPickKey(),
+    );
+    return opt?.label?.trim() ?? '';
   });
 
-  readonly scopedDestinationSelectPlaceholder = computed(() => {
-    const scope = this.destinationRateScope();
-    if (scope === 'state') {
-      return 'Estados configurados en el cliente';
-    }
-    if (scope === 'municipality') {
-      return 'Ej. Guadalajara, Jalisco';
-    }
-    return 'Elige destino del cliente';
-  });
+  readonly showNewDestinationScopeFields = computed(
+    () =>
+      this.includeClientBilling() &&
+      this.destinationIsNewPick() &&
+      this.destinationRateScope() !== 'postal_code',
+  );
 
-  readonly scopedDeliveryPickKey = signal('');
+  readonly showNewDestinationStateOnly = computed(
+    () =>
+      this.showNewDestinationScopeFields() &&
+      this.destinationRateScope() === 'state',
+  );
+
+  readonly showNewDestinationStateAndMunicipality = computed(
+    () =>
+      this.showNewDestinationScopeFields() &&
+      this.destinationRateScope() === 'municipality',
+  );
+
+  readonly newDestinationStateOptions = signal<ToSelectOption[]>([]);
+  readonly newDestinationMunicipalityOptions = signal<ToSelectOption[]>([]);
   /** Tarifa ligada a la entrega elegida (scope municipio/estado o CP). */
   private readonly deliveryLinkedDestinationRateId = signal('');
 
@@ -640,35 +678,18 @@ export class TripsNewDrawerComponent {
     return unit ? unitCanHitchEquipment(unit) : true;
   });
 
-  readonly selectedUnitComplianceIcons = computed(() => {
-    const unitId = this.unitId().trim();
-    const expenses = this.catalog.fleetCoverageExpenses();
-    return fleetComplianceIconsForUnit(this.selectedUnit(), {
-      insuranceExpenses: insuranceExpensesForUnit(expenses, unitId),
-      gpsExpenses: gpsExpensesForUnit(expenses, unitId),
-    });
-  });
+  readonly selectedUnitComplianceIcons = computed(() =>
+    fleetComplianceIconsForUnit(this.selectedUnit()),
+  );
 
   readonly equipmentPrimaryComplianceIcons = computed(() => {
     const hitched = this.selectedUnitHitchedEquipment();
-    const equipment = hitched[0];
-    const expenses = this.catalog.fleetCoverageExpenses();
-    return fleetComplianceIconsForEquipment(equipment, {
-      insuranceExpenses: equipment
-        ? insuranceExpensesForEquipment(expenses, equipment.id)
-        : [],
-    });
+    return fleetComplianceIconsForEquipment(hitched[0]);
   });
 
   readonly equipmentSecondaryComplianceIcons = computed(() => {
     const hitched = this.selectedUnitHitchedEquipment();
-    const equipment = hitched[1];
-    const expenses = this.catalog.fleetCoverageExpenses();
-    return fleetComplianceIconsForEquipment(equipment, {
-      insuranceExpenses: equipment
-        ? insuranceExpensesForEquipment(expenses, equipment.id)
-        : [],
-    });
+    return fleetComplianceIconsForEquipment(hitched[1]);
   });
 
   /** Texto de ruta (origen/destino) derivado de CP + localidad + geocodificación. */
@@ -834,6 +855,9 @@ export class TripsNewDrawerComponent {
       if (!this.includeLoadDetails()) {
         this.loadDate.set('');
         this.loadPlace.set('');
+        this.cargoDescription.set('');
+        this.containerNumber.set('');
+        this.containerNumberSecondary.set('');
       }
     });
     return true;
@@ -1074,11 +1098,31 @@ export class TripsNewDrawerComponent {
     // Lugares de carga: sugerencias del combobox de la sección de carga.
     this.loadPlacesCatalog.ensureLoaded();
 
-    // /clients hasta que el usuario escribe ≥3 caracteres en el autocomplete.
     effect(() => {
-      if (this.clientName().trim().length >= 3) {
+      if (this.includeClientBilling()) {
         this.catalog.ensureClientsLoaded();
       }
+    });
+
+    effect((onCleanup) => {
+      if (!this.includeClientBilling()) {
+        this.formClientDetail.set(null);
+        return;
+      }
+      const id = this.clientId().trim();
+      if (!id) {
+        this.formClientDetail.set(null);
+        return;
+      }
+      const sub = this.clientsApi
+        .getClientById(id)
+        .pipe(take(1))
+        .subscribe((client) => {
+          if (client && resourceIdsEqual(client.id, this.clientId())) {
+            this.formClientDetail.set(client);
+          }
+        });
+      onCleanup(() => sub.unsubscribe());
     });
 
     effect(() => {
@@ -1123,15 +1167,6 @@ export class TripsNewDrawerComponent {
         takeUntilDestroyed(),
       )
       .subscribe();
-
-    effect(() => {
-      const unitId = this.unitId().trim();
-      const hitched = this.selectedUnitHitchedEquipment();
-      const equipmentIds = [hitched[0]?.id, hitched[1]?.id].filter(
-        (id): id is string => Boolean(id?.trim()),
-      );
-      this.catalog.ensureComplianceExpenses(unitId, equipmentIds);
-    });
 
     effect((onCleanup) => {
       const id = this.unitId().trim();
@@ -1381,8 +1416,8 @@ export class TripsNewDrawerComponent {
       if (!id || id === this.destinationPrefillForClientId()) {
         return;
       }
-      const client = this.catalog.clients().find((c) => c.id === id);
-      if (!client) {
+      const client = this.selectedFormClient();
+      if (!client || client.id !== id) {
         return;
       }
       this.destinationPrefillForClientId.set(id);
@@ -1396,25 +1431,79 @@ export class TripsNewDrawerComponent {
         this.paymentMethod.set(preferred);
       }
       const scope = this.destinationRateScope();
-      this.scopedDeliveryPickKey.set('');
+      this.destinationPickKey.set('');
       this.deliveryLinkedDestinationRateId.set('');
-      if (scope === 'postal_code') {
+      const pickOptions = clientDestinationPickOptions(client, scope);
+      if (pickOptions.length === 2) {
+        const only = pickOptions[1];
+        if (only?.delivery) {
+          this.destinationPickKey.set(only.value);
+          this.applyClientDeliveryPick(only.value);
+        }
+      } else if (scope === 'postal_code') {
         const prefill = destinationPrefillFromClient(client, scope);
         if (prefill) {
           this.applyRouteEndpointPrefill('destination', prefill);
         }
-      } else {
-        const options = scopedClientDeliveryOptions(client, scope);
-        if (options.length === 1) {
-          this.scopedDeliveryPickKey.set(options[0]!.value);
-          this.deliveryLinkedDestinationRateId.set(
-            options[0]!.delivery.destinationRateId?.trim() ?? '',
-          );
-          const prefill = destinationPrefillFromDelivery(options[0]!.delivery, scope);
-          if (prefill) {
-            this.applyRouteEndpointPrefill('destination', prefill);
-          }
-        }
+      }
+    });
+
+    this.mexicoGeo.preload();
+    this.mexicoMunicipalities.preload();
+    this.mexicoGeo
+      .whenReady()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((geo) => {
+        const opts =
+          geo?.features
+            ?.map((f) => f.properties?.name?.trim() ?? '')
+            .filter(Boolean)
+            .sort((a, b) => a.localeCompare(b, 'es'))
+            .map((name) => ({
+              value: name,
+              label: displayMexicanStateLabel(name),
+            })) ?? [];
+        this.newDestinationStateOptions.set(opts);
+      });
+
+    effect((onCleanup) => {
+      if (
+        !this.showNewDestinationStateAndMunicipality() &&
+        !this.showNewDestinationStateOnly()
+      ) {
+        this.newDestinationMunicipalityOptions.set([]);
+        return;
+      }
+      const state = this.destinationStateName().trim();
+      if (!state || this.destinationRateScope() !== 'municipality') {
+        this.newDestinationMunicipalityOptions.set([]);
+        return;
+      }
+      const sub = this.mexicoMunicipalities
+        .municipalityOptionsForState(state)
+        .subscribe((opts) => this.newDestinationMunicipalityOptions.set(opts));
+      onCleanup(() => sub.unsubscribe());
+    });
+
+    effect(() => {
+      if (!this.destinationIsNewPick()) {
+        return;
+      }
+      const scope = this.destinationRateScope();
+      const state = this.destinationStateName().trim();
+      const muni = this.destinationMunicipalityName().trim();
+      if (scope === 'municipality') {
+        this.destinationCityMunicipality.set(
+          muni && state ? `${muni}, ${state}` : state,
+        );
+        this.destinationLocalityText.set(muni);
+        this.destination.set(
+          muni && state ? `${muni}, ${state}` : state || muni,
+        );
+      } else if (scope === 'state' && state) {
+        this.destinationCityMunicipality.set(state);
+        this.destinationLocalityText.set('');
+        this.destination.set(state);
       }
     });
 
@@ -2430,7 +2519,7 @@ export class TripsNewDrawerComponent {
   }
 
   onOperatorInputFocus(): void {
-    this.catalog.reloadOperators({ available: false });
+    this.catalog.ensureOperatorsLoaded({ available: false });
   }
 
   private clearAssignmentForLiveSchedule(): void {
@@ -2620,29 +2709,150 @@ export class TripsNewDrawerComponent {
     this.applyClientDeliveryPrefillForCp(digits, true);
   }
 
-  onScopedDeliveryPicked(key: string): void {
+  onClientDestinationPicked(key: string): void {
     const value = key.trim();
-    this.scopedDeliveryPickKey.set(value);
+    this.destinationPickKey.set(value);
     if (!value) {
       return;
     }
-    const hit = scopedClientDeliveryOptions(
+    if (isTripsClientDestinationPickNew(value)) {
+      this.resetDestinationEndpointForNewPick();
+      this.applyUnknownDestinationCostDefaults();
+      return;
+    }
+    this.applyClientDeliveryPick(value);
+  }
+
+  onNewDestinationStatePicked(value: string): void {
+    const next = value.trim();
+    const prev = this.destinationStateName().trim();
+    this.destinationStateName.set(next);
+    if (next !== prev) {
+      this.destinationMunicipalityName.set('');
+    }
+    this.applyUnknownDestinationCostDefaults();
+  }
+
+  onNewDestinationMunicipalityPicked(value: string): void {
+    this.destinationMunicipalityName.set(value.trim());
+    this.applyUnknownDestinationCostDefaults();
+  }
+
+  private applyClientDeliveryPick(pickKey: string): void {
+    const delivery = findClientDeliveryForDestinationPick(
       this.selectedFormClient(),
       this.destinationRateScope(),
-    ).find((opt) => opt.value === value);
-    if (!hit) {
+      pickKey,
+    );
+    if (!delivery) {
       return;
     }
     this.deliveryLinkedDestinationRateId.set(
-      hit.delivery.destinationRateId?.trim() ?? '',
+      delivery.destinationRateId?.trim() ?? '',
     );
     const prefill = destinationPrefillFromDelivery(
-      hit.delivery,
+      delivery,
       this.destinationRateScope(),
     );
     if (prefill) {
       this.applyRouteEndpointPrefill('destination', prefill);
     }
+  }
+
+  private resetDestinationEndpointForNewPick(): void {
+    this.deliveryLinkedDestinationRateId.set('');
+    this.destinationCp.set('');
+    this.destinationSettlements.set([]);
+    this.destinationLocalityKey.set('');
+    this.destinationCityMunicipality.set('');
+    this.destinationLocalityText.set('');
+    this.destinationSettlementConsId.set('');
+    this.destinationMunicipalityName.set('');
+    this.destinationStateName.set('');
+    this.destination.set('');
+    this.destinationCoords.set(null);
+    this.destinationGeocodeFailed.set(false);
+    this.destinationCompletePrefillFingerprint.set(null);
+    this.matchedDestinationRateId.set(null);
+    this.destinationRateMatched.set(false);
+    this.destinationRateChargeRecognized.set(false);
+  }
+
+  private applyUnknownDestinationCostDefaults(): void {
+    this.destinationRateSuggestionLocked.set(true);
+    this.matchedDestinationRateId.set(null);
+    this.deliveryLinkedDestinationRateId.set('');
+    this.destinationRateMatched.set(false);
+    this.destinationRateChargeRecognized.set(false);
+    this.clientCharge.set('0');
+    this.casetasAmount.set('0');
+    this.operatorQuota.set('0');
+    this.perDiemAmount.set('0');
+    this.clientChargeSuggestionUi.set('manual');
+    this.casetasSuggestionUi.set('manual');
+    this.operatorQuotaSuggestionUi.set('manual');
+    this.perDiemSuggestionUi.set('manual');
+  }
+
+  private validateNewClientDestinationBeforeSubmit(): string | null {
+    if (!this.includeClientBilling() || !this.destinationIsNewPick()) {
+      return null;
+    }
+    const scope = this.destinationRateScope();
+    return validateClientDeliveryLocation({
+      scope,
+      postalCode: this.destinationCp(),
+      cityMunicipality: this.destinationCityMunicipality(),
+      locality: this.destinationLocalityName(),
+      settlementConsId: this.destinationSettlementConsId(),
+      municipalityName: this.destinationMunicipalityName(),
+      stateName: this.destinationStateName(),
+    });
+  }
+
+  private registerNewClientDeliveryAfterTrip(): Observable<void> {
+    if (!this.includeClientBilling() || !this.destinationIsNewPick()) {
+      return of(undefined);
+    }
+    const clientId = this.clientId().trim();
+    if (!clientId) {
+      return of(undefined);
+    }
+    const coords = this.destinationCoords();
+    const scope = this.destinationRateScope();
+    const delivery = buildClientDeliveryPayload({
+      scope,
+      postalCode: this.destinationCp(),
+      cityMunicipality: this.destinationCityMunicipality(),
+      locality: this.destinationLocalityName(),
+      settlementConsId: this.destinationSettlementConsId(),
+      municipalityName: this.destinationMunicipalityName(),
+      stateName: this.destinationStateName(),
+      latitude: coords?.lat ?? null,
+      longitude: coords?.lon ?? null,
+      isUnpricedRoute: true,
+    });
+    if (!delivery) {
+      return of(undefined);
+    }
+    return this.clientsApi.getClientById(clientId).pipe(
+      switchMap((client) => {
+        if (!client) {
+          return of(undefined);
+        }
+        const { client: updated, added } = appendClientDeliveryIfAbsent(
+          client,
+          delivery,
+        );
+        if (!added) {
+          return of(undefined);
+        }
+        return this.clientsApi
+          .patchClientById(updated)
+          .pipe(map(() => undefined));
+      }),
+      catchError(() => of(undefined)),
+    );
   }
 
   private applyClientDeliveryPrefillForCp(cpDigits: string, force = false): void {
@@ -2827,6 +3037,17 @@ export class TripsNewDrawerComponent {
     if (this.creating()) {
       return;
     }
+    if (this.includeClientBilling() && this.clientId().trim()) {
+      if (!this.destinationPickKey().trim()) {
+        this.toast.show('Selecciona el lugar de destino del cliente.', 'warning');
+        return;
+      }
+    }
+    const newDestErr = this.validateNewClientDestinationBeforeSubmit();
+    if (newDestErr) {
+      this.toast.show(newDestErr, 'warning');
+      return;
+    }
     const selectedConfig = this.selectedOperationConfig();
     const eq1 = this.equipmentPrimary().trim();
     const eq2 = this.equipmentSecondary().trim();
@@ -2938,21 +3159,26 @@ export class TripsNewDrawerComponent {
       .createTrip(payload)
       .pipe(
         switchMap((created) => {
-          if (pendingUploads.length === 0) {
-            return of(created);
-          }
-          return forkJoin(
-            pendingUploads.map(({ kind, file }) =>
-              this.tripsApi.uploadTripDocument(created.id, kind, file),
-            ),
-          ).pipe(
-            switchMap(() => this.tripsApi.getTripById(created.id)),
-            map((refreshed) => refreshed ?? created),
-            catchError(() =>
-              throwError(() => ({
-                phase: 'documents' as const,
-                tripId: created.id,
-              })),
+          const uploads$ =
+            pendingUploads.length === 0
+              ? of(created)
+              : forkJoin(
+                  pendingUploads.map(({ kind, file }) =>
+                    this.tripsApi.uploadTripDocument(created.id, kind, file),
+                  ),
+                ).pipe(
+                  switchMap(() => this.tripsApi.getTripById(created.id)),
+                  map((refreshed) => refreshed ?? created),
+                  catchError(() =>
+                    throwError(() => ({
+                      phase: 'documents' as const,
+                      tripId: created.id,
+                    })),
+                  ),
+                );
+          return uploads$.pipe(
+            switchMap((trip) =>
+              this.registerNewClientDeliveryAfterTrip().pipe(map(() => trip)),
             ),
           );
         }),

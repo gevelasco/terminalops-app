@@ -236,17 +236,27 @@ export function canAccessNavItem(
 export function visibleNavItems(
   allowedModules: readonly string[] | undefined,
   placement: 'main' | 'bottom',
-  items: readonly { path: string; label: string; module: AppModuleCode; placement: 'main' | 'bottom' }[],
+  items: readonly {
+    path: string;
+    label: string;
+    module: AppModuleCode;
+    placement: 'main' | 'bottom';
+    desktopOnly?: boolean;
+  }[],
   options?: {
     role?: string | null;
     grants?: readonly StaffModuleGrant[];
+    /** Si true, no muestra ítems marcados como `desktopOnly`. */
+    isMobileViewport?: boolean;
   },
 ) {
   const role = options?.role;
   const grants = options?.grants;
+  const isMobile = options?.isMobileViewport === true;
   return items.filter(
     (item) =>
       item.placement === placement &&
+      !(isMobile && item.desktopOnly) &&
       (role != null && grants != null
         ? canAccessNavItem(allowedModules, role, grants, item)
         : canAccessModule(allowedModules, item.module)),

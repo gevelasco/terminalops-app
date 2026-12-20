@@ -250,7 +250,7 @@ export function letterheadLogoDrawMm(
   return { widthMm: iw * scale, heightMm: ih * scale };
 }
 
-async function rasterizeLetterheadLogo(
+export async function rasterizeLetterheadLogo(
   dataUrl: string,
 ): Promise<{
   dataUrl: string;

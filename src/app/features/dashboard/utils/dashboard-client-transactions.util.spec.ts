@@ -54,6 +54,33 @@ describe('buildDashboardClientTransactions', () => {
     expect(rows[0]?.statusLabel).toContain('día');
     expect(rows[1]?.kind).toBe('upcoming');
     expect(rows[2]?.kind).toBe('collected');
-    expect(rows[2]?.statusLabel).toBe('Confirmado');
+    expect(rows[2]?.statusLabel).toBe('Cobro confirmado');
+  });
+
+  it('marca abonos parciales con incomeSubtype installment', () => {
+    const rows = buildDashboardClientTransactions(
+      [],
+      [
+        {
+          date: '2026-11-10',
+          incomeCount: 1,
+          expenseCount: 0,
+          receivableCount: 0,
+          payableCount: 0,
+          events: [
+            {
+              kind: 'income',
+              label: 'Acme SA · M-10 · abono',
+              amount: 5000,
+              incomeSubtype: 'installment',
+            },
+          ],
+        },
+      ],
+      range,
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.statusLabel).toBe('Abono recibido');
+    expect(rows[0]?.icon).toBe('revenue');
   });
 });

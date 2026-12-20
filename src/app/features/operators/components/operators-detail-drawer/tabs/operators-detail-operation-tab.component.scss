@@ -43,3 +43,19 @@
   color: var(--to-color-text-muted);
   font-size: 0.875rem;
 }
+
+.operators-op-confirm-copy {
+  margin: 0;
+  color: var(--to-color-text-muted);
+  line-height: 1.5;
+}
+
+.operators-op-confirm-hint {
+  margin-top: 0.75rem;
+}
+
+.operators-op-confirm-date {
+  display: block;
+  margin-top: 0.875rem;
+  margin-bottom: 1.25rem;
+}

@@ -307,11 +307,13 @@
       [options]="maintenanceTypeOptions"
       [(value)]="lastMaintenanceType"
     />
-    <to-select
-      label="Estado de llantas *"
-      [options]="tireOptions"
-      [(value)]="tireCondition"
-    />
+    @if (tireConditionUiVisible) {
+      <to-select
+        label="Estado de llantas *"
+        [options]="tireOptions"
+        [(value)]="tireCondition"
+      />
+    }
     <to-textarea
       label="Observaciones"
       placeholder="Refacciones cambiadas, taller, diagnóstico, fallas detectadas…"

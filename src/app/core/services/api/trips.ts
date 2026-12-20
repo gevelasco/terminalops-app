@@ -243,11 +243,18 @@ export class TripsService {
       .pipe(map((r) => mapApiTrip(r)));
   }
 
-  patchTripClientCollected(tripId: string, collected: boolean): Observable<Trip> {
+  patchTripClientCollected(
+    tripId: string,
+    collected: boolean,
+    collectedAt?: string | null,
+  ): Observable<Trip> {
+    const body: { collected: boolean; collectedAt?: string } = { collected };
+    const at = collectedAt?.trim();
+    if (collected && at) {
+      body.collectedAt = at;
+    }
     return this.http
-      .patch<Record<string, unknown>>(resourceByIdUrl('trips', tripId, 'client-collected'), {
-        collected,
-      })
+      .patch<Record<string, unknown>>(resourceByIdUrl('trips', tripId, 'client-collected'), body)
       .pipe(map((r) => mapApiTrip(r)));
   }
 

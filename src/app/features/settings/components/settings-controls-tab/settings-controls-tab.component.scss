@@ -7,21 +7,14 @@
 .settings-controls-tab {
   display: flex;
   flex-direction: column;
-  gap: 0;
   width: 100%;
   max-width: 100%;
 }
 
-.settings-controls-tab__hint {
-  margin: 0 0 1.1rem;
-  font-size: 0.8125rem;
+.settings-controls-tab__lede {
+  margin: 0 0 1rem;
+  width: 100%;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--to-color-text-muted);
-}
-
-@media (max-width: 767px) {
-  .settings-controls-tab__hint {
-    margin-bottom: 0.75rem;
-    font-size: 0.75rem;
-  }
 }

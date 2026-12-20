@@ -1,6 +1,6 @@
-/* +15% vs panel-wide (36rem → 41.4rem) */
+/* Ancho extra para 3× datetime-local en una fila (salida / cita / llegada origen). */
 :host ::ng-deep .trips-new-drawer__panel.to-side-drawer__panel--wide {
-  width: min(41.4rem, 100vw);
+  width: min(50rem, 100vw);
 }
 
 .maniobra-drawer__body {
@@ -281,6 +281,37 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
   }
+
+  .maniobra-drawer__schedule-row {
+    gap: 0.65rem;
+  }
+
+  .maniobra-drawer__load-primary-row {
+    grid-template-columns:
+      minmax(0, 0.95fr)
+      minmax(0, 1.05fr)
+      minmax(0, 1.35fr);
+    gap: 0.65rem;
+    align-items: start;
+  }
+
+  .maniobra-drawer__operator-row {
+    grid-template-columns:
+      minmax(0, 1.65fr)
+      minmax(0, 0.72fr)
+      minmax(0, 0.95fr);
+    gap: 0.65rem;
+    align-items: start;
+  }
+
+  .maniobra-drawer__billing-row {
+    grid-template-columns:
+      minmax(0, 1.35fr)
+      minmax(0, 1fr)
+      minmax(0, 0.85fr);
+    gap: 0.65rem;
+    align-items: start;
+  }
 }
 
 .maniobra-drawer__check {
@@ -423,6 +454,67 @@
   letter-spacing: normal;
   text-transform: none;
   color: var(--to-color-text-muted);
+}
+
+.maniobra-drawer__toggle--load-details {
+  gap: 0.55rem;
+  padding: 0.3rem 0.65rem 0.3rem 0.45rem;
+  border-radius: var(--to-radius-md, 8px);
+  border: 1px solid color-mix(in srgb, var(--to-color-border) 50%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--to-color-surface-muted) 55%,
+    var(--to-color-surface)
+  );
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--to-color-border) 75%, transparent);
+    background: var(--to-color-surface-muted);
+  }
+
+  &.maniobra-drawer__toggle--on {
+    border-color: color-mix(in srgb, var(--to-color-primary) 28%, var(--to-color-border));
+    background: color-mix(in srgb, var(--to-color-primary) 7%, var(--to-color-surface));
+  }
+
+  .maniobra-drawer__toggle-wrap {
+    width: 2.5rem;
+    height: 1.375rem;
+  }
+
+  .maniobra-drawer__toggle-track::after {
+    top: 2px;
+    left: 2px;
+    width: calc(1.375rem - 4px);
+    height: calc(1.375rem - 4px);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
+  }
+
+  .maniobra-drawer__toggle-input:checked + .maniobra-drawer__toggle-track::after {
+    transform: translateX(calc(2.5rem - (1.375rem - 4px) - 4px));
+  }
+}
+
+.maniobra-drawer__toggle-text--load-details {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--to-color-text-muted);
+  line-height: 1.25;
+  transition: color 0.15s ease;
+}
+
+.maniobra-drawer__toggle--load-details.maniobra-drawer__toggle--on
+  .maniobra-drawer__toggle-text--load-details {
+  color: var(--to-color-text);
+}
+
+.maniobra-drawer__section--load .maniobra-drawer__section-head {
+  align-items: center;
 }
 
 .maniobra-drawer__client-fields {

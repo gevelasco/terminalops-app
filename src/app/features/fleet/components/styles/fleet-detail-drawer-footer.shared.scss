@@ -160,3 +160,19 @@
   color: var(--to-color-text-muted);
 }
 
+.fleet-coverage-confirm-copy {
+  margin: 0;
+  color: var(--to-color-text-muted);
+  line-height: 1.5;
+}
+
+.fleet-coverage-confirm-hint {
+  margin-top: 0.75rem;
+}
+
+.fleet-coverage-confirm-date {
+  display: block;
+  margin-top: 0.875rem;
+  margin-bottom: 1.25rem;
+}
+

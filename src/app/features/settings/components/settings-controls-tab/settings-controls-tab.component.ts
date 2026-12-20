@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
+  signal,
   viewChild,
 } from '@angular/core';
 import { ProfileDrawerConfigTabComponent } from '@core/components/profile-drawer/profile-drawer-config-tab.component';
@@ -20,6 +22,10 @@ export class SettingsControlsTabComponent {
   private readonly configTabRef = viewChild(ProfileDrawerConfigTabComponent);
 
   readonly saving = computed(() => this.configTabRef()?.saving() ?? false);
+
+  readonly showPendingChanges = computed(
+    () => this.configTabRef()?.showPendingChanges() ?? false,
+  );
 
   saveCompanyConfiguration(): void {
     this.configTabRef()?.saveCompanyConfiguration();
