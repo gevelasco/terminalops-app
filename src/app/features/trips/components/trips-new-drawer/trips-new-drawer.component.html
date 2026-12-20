@@ -60,6 +60,7 @@
           label="Cliente *"
           placeholder="Buscar o elegir cliente…"
           [prefetchMode]="true"
+          [allowRegisterNew]="true"
           [clientsData]="pickerClients()"
           [dataLoading]="catalog.clientsLoading()"
           [(value)]="clientName"
@@ -81,7 +82,10 @@
             placeholder="Elige un destino del cliente o «Nuevo destino»"
             [options]="clientDestinationSelectOptions()"
             [value]="destinationPickKey()"
-            [disabled]="!clientId().trim() || clientDestinationSelectOptions().length === 0"
+            [disabled]="
+              clientDestinationSelectOptions().length === 0 ||
+              (!clientId().trim() && !willCreateNewClient())
+            "
             (valueChange)="onClientDestinationPicked($event)"
           />
         }
@@ -129,7 +133,10 @@
             placeholder="Elige un destino del cliente o «Nuevo destino»"
             [options]="clientDestinationSelectOptions()"
             [value]="destinationPickKey()"
-            [disabled]="!clientId().trim() || clientDestinationSelectOptions().length === 0"
+            [disabled]="
+              clientDestinationSelectOptions().length === 0 ||
+              (!clientId().trim() && !willCreateNewClient())
+            "
             (valueChange)="onClientDestinationPicked($event)"
           />
         }
@@ -871,4 +878,183 @@
     <br /><br />
     ¿Deseas continuar?
   </p>
+</to-confirm-dialog>
+
+<to-confirm-dialog
+  titleId="maniobra-provision-title"
+  icon="warning"
+  title="Confirmar antes de programar"
+  cancelLabel="Revisar"
+  confirmLabel="Programar maniobra"
+  confirmIcon="calendar"
+  confirmVariant="primary"
+  [open]="provisionConfirmOpen()"
+  [confirmLoading]="creating()"
+  [confirmDisabled]="creating()"
+  (cancel)="cancelProvisionCreate()"
+  (confirm)="confirmProvisionCreate()"
+>
+  <div class="maniobra-drawer__confirm-copy maniobra-drawer__provision-modal">
+    @if (provisionModalNewClient()) {
+      <p>
+        El cliente <strong>{{ clientName().trim() }}</strong> no está en tu
+        catálogo. Al confirmar se dará de alta con los datos de
+        <strong>Cobro y facturación</strong> de este formulario:
+      </p>
+      <section
+        class="maniobra-drawer__provision-card"
+        aria-label="Resumen del cliente nuevo"
+      >
+        <ul class="maniobra-drawer__provision-summary">
+          <li class="maniobra-drawer__provision-summary-item">
+            <to-icon
+              class="maniobra-drawer__provision-summary-icon"
+              name="revenue"
+              [size]="16"
+            />
+            <span>Método de pago: {{ provisionPaymentMethodLabel() }}</span>
+          </li>
+          <li class="maniobra-drawer__provision-summary-item">
+            <to-icon
+              class="maniobra-drawer__provision-summary-icon"
+              name="calendar"
+              [size]="16"
+            />
+            <span>{{ provisionCreditSummary() }}</span>
+          </li>
+          @if (requiresInvoice()) {
+            <li class="maniobra-drawer__provision-summary-item">
+              <to-icon
+                class="maniobra-drawer__provision-summary-icon"
+                name="document"
+                [size]="16"
+              />
+              <span>La maniobra requiere factura</span>
+            </li>
+          }
+          @if (destinationIsNewPick()) {
+            <li class="maniobra-drawer__provision-summary-item">
+              <to-icon
+                class="maniobra-drawer__provision-summary-icon"
+                name="mapSearch"
+                [size]="16"
+              />
+              <span>
+                Se registrará esta ubicación como destino de entrega al cliente.
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (provisionModalOfferRate()) {
+      <p
+        class="maniobra-drawer__provision-rate-intro"
+        [class.maniobra-drawer__provision-rate-intro--spaced]="
+          provisionModalNewClient()
+        "
+      >
+        No hay tarifa para esta ruta. Si marcas la opción de abajo, se guardará
+        una tarifa de referencia con estos datos:
+      </p>
+      <section
+        class="maniobra-drawer__provision-card"
+        aria-label="Resumen de la tarifa de referencia"
+      >
+        <ul class="maniobra-drawer__provision-summary">
+          <li class="maniobra-drawer__provision-summary-item">
+            <to-icon
+              class="maniobra-drawer__provision-summary-icon"
+              name="enterprise"
+              [size]="16"
+            />
+            <span>Origen: {{ provisionOriginCenterLabel() }}</span>
+          </li>
+          <li class="maniobra-drawer__provision-summary-item">
+            <to-icon
+              class="maniobra-drawer__provision-summary-icon"
+              name="mapSearch"
+              [size]="16"
+            />
+            <span>Destino: {{ provisionDestinationSummaryLabel() }}</span>
+          </li>
+          <li class="maniobra-drawer__provision-summary-item">
+            <to-icon
+              class="maniobra-drawer__provision-summary-icon"
+              name="route"
+              [size]="16"
+            />
+            <span>Distancia: {{ provisionRouteKmLabel() }}</span>
+          </li>
+          <li class="maniobra-drawer__provision-summary-item">
+            <to-icon
+              class="maniobra-drawer__provision-summary-icon"
+              name="truck"
+              [size]="16"
+            />
+            <span>Tipo de maniobra: {{ provisionOperationLabel() }}</span>
+          </li>
+          <li class="maniobra-drawer__provision-summary-item">
+            <to-icon
+              class="maniobra-drawer__provision-summary-icon"
+              name="revenue"
+              [size]="16"
+            />
+            <span>Cobro al cliente: {{ provisionRateChargeLabel() }}</span>
+          </li>
+          <li class="maniobra-drawer__provision-summary-item">
+            <to-icon
+              class="maniobra-drawer__provision-summary-icon"
+              name="person"
+              [size]="16"
+            />
+            <span>Operador: {{ provisionRateOperatorLabel() }}</span>
+          </li>
+          <li class="maniobra-drawer__provision-summary-item">
+            <to-icon
+              class="maniobra-drawer__provision-summary-icon"
+              name="toll"
+              [size]="16"
+            />
+            <span>Casetas: {{ provisionRateCasetasLabel() }}</span>
+          </li>
+          <li class="maniobra-drawer__provision-summary-item">
+            <to-icon
+              class="maniobra-drawer__provision-summary-icon"
+              name="meal"
+              [size]="16"
+            />
+            <span>Viáticos: {{ provisionRatePerDiemLabel() }}</span>
+          </li>
+          <li class="maniobra-drawer__provision-summary-item">
+            <to-icon
+              class="maniobra-drawer__provision-summary-icon"
+              name="calendar"
+              [size]="16"
+            />
+            <span>Tiempos de manejo: {{ provisionRateDriveTimesLabel() }}</span>
+          </li>
+          <li class="maniobra-drawer__provision-summary-item">
+            <to-icon
+              class="maniobra-drawer__provision-summary-icon"
+              name="tire"
+              [size]="16"
+            />
+            <span>Configuración vehicular: {{ provisionRateAxleLabel() }}</span>
+          </li>
+        </ul>
+      </section>
+      <label class="maniobra-drawer__provision-check">
+        <input
+          type="checkbox"
+          [checked]="provisionAddRateChecked()"
+          (change)="provisionAddRateChecked.set($any($event.target).checked)"
+        />
+        Registrar tarifa de referencia para esta ruta
+      </label>
+    }
+    @if (!provisionModalNewClient() && !provisionModalOfferRate()) {
+      <p>¿Deseas continuar?</p>
+    }
+  </div>
 </to-confirm-dialog>

@@ -113,3 +113,10 @@
     outline: none;
   }
 }
+
+.to-client-input__item--register-new {
+  font-weight: 600;
+  color: var(--to-color-primary);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--to-color-border) 85%, transparent);
+}

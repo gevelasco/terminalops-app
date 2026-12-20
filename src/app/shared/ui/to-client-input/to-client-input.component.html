@@ -35,8 +35,16 @@
     @if (loading()) {
       <span class="to-client-input__spinner" aria-hidden="true"></span>
     }
-    @if (open() && suggestions().length > 0) {
+    @if (open() && (suggestions().length > 0 || showRegisterNewRow())) {
       <ul [id]="listId" class="to-client-input__list" role="listbox">
+        @if (showRegisterNewRow()) {
+          <li
+            class="to-client-input__item to-client-input__item--register-new"
+            role="presentation"
+          >
+            Cliente nuevo — se registrará al programar la maniobra
+          </li>
+        }
         @for (c of suggestions(); track c.id) {
           <li
             class="to-client-input__item"

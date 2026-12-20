@@ -49,6 +49,8 @@ export class ToClientInputComponent {
   readonly clientId = model('');
 
   readonly blurNotify = output<void>();
+  /** Muestra fila para dar de alta un nombre que no está en catálogo. */
+  readonly allowRegisterNew = input(false);
 
   readonly inputId = `to-client-input-${++clientInputSeq}`;
   readonly listId = `${this.inputId}-list`;
@@ -56,6 +58,18 @@ export class ToClientInputComponent {
   readonly allClients = signal<Client[]>([]);
   readonly loading = signal(true);
   readonly open = signal(false);
+
+  readonly showRegisterNewRow = computed(() => {
+    if (!this.allowRegisterNew() || this.disabled()) {
+      return false;
+    }
+    const v = this.value().trim();
+    if (v.length < 2 || this.clientId().trim() !== '') {
+      return false;
+    }
+    const key = v.toLowerCase();
+    return !this.allClients().some((c) => c.name.trim().toLowerCase() === key);
+  });
 
   /** Lista filtrada por lo que escribe el usuario; vacío muestra todos. */
   readonly suggestions = computed(() => {
@@ -167,7 +181,10 @@ export class ToClientInputComponent {
       if (!t || this.clientId().trim() !== '') {
         return;
       }
-      const row = this.allClients().find((c) => c.name === t);
+      const key = t.toLowerCase();
+      const row = this.allClients().find(
+        (c) => c.name.trim().toLowerCase() === key,
+      );
       if (row) {
         this.clientId.set(row.id);
       }
@@ -180,7 +197,10 @@ export class ToClientInputComponent {
       this.clientId.set('');
       return;
     }
-    const row = this.allClients().find((c) => c.name === t);
+    const key = t.toLowerCase();
+    const row = this.allClients().find(
+      (c) => c.name.trim().toLowerCase() === key,
+    );
     this.clientId.set(row?.id ?? '');
   }
 }

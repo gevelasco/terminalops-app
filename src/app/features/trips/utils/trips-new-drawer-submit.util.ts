@@ -118,6 +118,8 @@ export type TripsNewDrawerSubmitSnapshot = {
   includeClientBilling: boolean;
   clientName: string;
   clientId: string;
+  /** Cliente nuevo por nombre; `clientId` se obtiene al confirmar programación. */
+  pendingNewClientRegistration?: boolean;
   unitId: string;
   unitMatchesConfig: boolean;
   unitConfigMismatchMessage: string;
@@ -272,6 +274,10 @@ export function buildTripsNewDrawerSubmitResult(
     const c = snap.clientName.trim();
     if (!c) {
       return { ok: false, message: 'Selecciona o escribe un cliente.' };
+    }
+    const cid = snap.clientId.trim();
+    if (!cid && !snap.pendingNewClientRegistration) {
+      return { ok: false, message: 'Selecciona un cliente de la lista.' };
     }
     client = c;
   }
@@ -464,7 +470,10 @@ export function buildTripsNewDrawerSubmitResult(
     operatorId: oprId,
     unitId: uid,
     clientName: client,
-    clientId: includeBilling ? snap.clientId.trim() || undefined : undefined,
+    clientId:
+      includeBilling && snap.clientId.trim()
+        ? snap.clientId.trim()
+        : undefined,
     equipmentIds,
     plannedDepartureAt: plannedSchedule.plannedDepartureAt,
     plannedArrivalAt: plannedSchedule.plannedArrivalAt,

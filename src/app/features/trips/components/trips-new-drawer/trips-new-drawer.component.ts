@@ -6,7 +6,6 @@ import {
   effect,
   HostListener,
   inject,
-  input,
   model,
   output,
   signal,
@@ -29,7 +28,11 @@ import { PlanEntitlementService } from '@shared/billing/plan-entitlement.service
 import type { CreateTripPayload } from '@shared/models/api/api-trips.model';
 import { trackFileEntry } from '@features/fleet/utils/list-trackers';
 import { dateTimeLocalValueToIso } from '@features/trips/utils/datetime-local';
-import { tripScheduleWindowFromPlannedIso } from '@features/trips/utils/trip-schedule-overlap.util';
+import {
+  maneuverScheduleAssignmentConflictMessage,
+  maneuverScheduleAssignmentConflicts,
+  tripScheduleWindowFromPlannedIso,
+} from '@features/trips/utils/trip-schedule-overlap.util';
 import {
   isHistoricalManeuverAssignment,
   isPlannedScheduleValid,
@@ -68,7 +71,14 @@ import {
   routeEndpointFingerprint,
   type TripRouteEndpointPrefill,
 } from '@features/trips/utils/trips-new-drawer-route-prefill';
-import { buildTripsNewDrawerSubmitResult } from '@features/trips/utils/trips-new-drawer-submit.util';
+import { suggestedDriveTimeHoursLabelFromRouteKm } from '@features/clients/utils/destination-rate-drive-time.util';
+import {
+  buildTripsNewDrawerSubmitResult,
+  parseTripsNewDrawerCreditDays,
+  isPlannedCompletionInPast,
+} from '@features/trips/utils/trips-new-drawer-submit.util';
+import { estimatedDriveTimeStringsFromPlannedSchedule } from '@features/trips/utils/planned-schedule-from-destination-rate';
+import { maneuverConvoyAxleCount } from '@features/trips/utils/maneuver-convoy-axle-count.util';
 import {
   computeDestinationRateSuggestionFields,
   destinationRateMatchKey,
@@ -95,7 +105,16 @@ import {
   clientDestinationPickOptions,
   findClientDeliveryForDestinationPick,
   isTripsClientDestinationPickNew,
+  TRIPS_CLIENT_DESTINATION_PICK_NEW,
 } from '@features/trips/utils/trips-client-destination-pick.util';
+import {
+  buildDestinationRatePayloadFromManeuverForm,
+  buildDestinationRatePriceDraftFromManeuver,
+  buildClientPayloadFromManeuverForm,
+  clientNameDuplicateConflict as maneuverClientNameDuplicateConflict,
+  willCreateNewClientFromManeuverInput,
+} from '@features/trips/utils/trips-new-drawer-provision.util';
+import { validateDestinationRateForm } from '@features/clients/utils/destination-rate-payload';
 import { MexicoGeoStateService } from '@shared/services/mexico-geo-state.service';
 import { MexicoMunicipalitiesService } from '@shared/services/mexico-municipalities.service';
 import { displayMexicanStateLabel } from '@shared/utils/mexico-state-display.util';
@@ -114,7 +133,10 @@ import {
 } from '@shared/models/logistics.models';
 import { isFleetResourceActive } from '@shared/utils/fleet-resource-active';
 import { resourceIdsEqual } from '@shared/utils/resource-id';
-import { TripsService as TripsApiService } from '@core/services/api/trips';
+import {
+  TRIPS_OPERATIONAL_STATUS_FILTER,
+  TripsService as TripsApiService,
+} from '@core/services/api/trips';
 import { ClientsService } from '@services/api/clients';
 import { UnitsService } from '@core/services/api/units';
 import { DestinationRatesService as DestinationRatesApiService } from '@core/services/api/destination-rates';
@@ -163,6 +185,7 @@ import {
 import {
   isTripClientPaymentMethod,
   TRIP_CLIENT_PAYMENT_METHOD_OPTIONS,
+  tripManeuverPaymentMethodLabel,
 } from '@shared/catalogs/trip-client-payment-options';
 import {
   normalizeTripContainerType,
@@ -194,6 +217,7 @@ import { ToFleetBrandComboboxComponent } from '@shared/ui/to-fleet-brand-combobo
 import { CargoDescriptionComboboxComponent } from '@features/trips/components/cargo-description-combobox/cargo-description-combobox.component';
 import { DestinationCpComboboxComponent } from '@features/trips/components/destination-cp-combobox/destination-cp-combobox.component';
 import type { ClientCargoHistoryItem } from '@shared/models/api/api-trips-cargo-history.model';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   combineLatest,
   EMPTY,
@@ -433,8 +457,8 @@ export class TripsNewDrawerComponent {
   readonly dismiss = output<void>();
   readonly saved = output<Trip>();
 
-  /** Maniobras activas ya cargadas en la página (disponibilidad operador/unidad). */
-  readonly activeTrips = input<readonly Trip[]>([]);
+  /** Programadas + en curso desde API (disponibilidad y solape al programar). */
+  private readonly operationalTripsForSchedule = signal<readonly Trip[]>([]);
 
   /** Cerrada en días anteriores: no filtrar por quién está en viaje ahora. */
   readonly historicalAssignment = computed(() =>
@@ -458,11 +482,43 @@ export class TripsNewDrawerComponent {
 
   /** Copia mutable para pickers (`to-operator-input` / `to-unit-input`). */
   readonly pickerActiveTrips = computed(() =>
-    this.historicalAssignment() ? [] : [...this.activeTrips()],
+    this.historicalAssignment() ? [] : [...this.operationalTripsForSchedule()],
   );
 
   /** Copias mutables para inputs con `prefetchMode` (evita NG4 readonly→mutable). */
   readonly pickerClients = computed((): Client[] => [...this.catalog.clients()]);
+
+  readonly willCreateNewClient = computed(() =>
+    willCreateNewClientFromManeuverInput({
+      includeClientBilling: this.includeClientBilling(),
+      clientName: this.clientName(),
+      clientId: this.clientId(),
+      catalog: this.pickerClients(),
+    }),
+  );
+
+  readonly clientNameDuplicateConflict = computed(() =>
+    maneuverClientNameDuplicateConflict({
+      clientName: this.clientName(),
+      clientId: this.clientId(),
+      catalog: this.pickerClients(),
+    }),
+  );
+
+  readonly shouldOfferNewDestinationRate = computed(() => {
+    if (!this.includeClientBilling()) {
+      return false;
+    }
+    if (this.destinationRateMatched()) {
+      return false;
+    }
+    const ctx = this.rateMatchContext();
+    const res = this.rateMatchResult();
+    if (!ctx || !res || res.key !== ctx.key) {
+      return false;
+    }
+    return res.rate == null;
+  });
 
   /** Expediente del cliente elegido (entregas, condiciones de pago); no el catálogo picker. */
   private readonly formClientDetail = signal<Client | null>(null);
@@ -498,14 +554,26 @@ export class TripsNewDrawerComponent {
     return 'Ej. 77560';
   });
 
-  readonly clientDestinationSelectOptions = computed(() =>
-    this.includeClientBilling() && this.clientId().trim()
-      ? clientDestinationPickOptions(
-          this.selectedFormClient(),
-          this.destinationRateScope(),
-        )
-      : [],
-  );
+  readonly clientDestinationSelectOptions = computed(() => {
+    if (!this.includeClientBilling()) {
+      return [];
+    }
+    if (this.willCreateNewClient()) {
+      return [
+        {
+          value: TRIPS_CLIENT_DESTINATION_PICK_NEW,
+          label: 'Nuevo destino',
+        },
+      ];
+    }
+    if (!this.clientId().trim()) {
+      return [];
+    }
+    return clientDestinationPickOptions(
+      this.selectedFormClient(),
+      this.destinationRateScope(),
+    );
+  });
 
   readonly destinationPickKey = signal('');
 
@@ -941,6 +1009,18 @@ export class TripsNewDrawerComponent {
   /** Confirmación cuando las fechas planeadas ya pasaron (maniobra completada). */
   readonly pastCompletionConfirmOpen = signal(false);
   private pendingCreatePayload: CreateTripPayload | null = null;
+
+  /** Alta de cliente y/o tarifa al confirmar programación (un solo paso). */
+  readonly provisionConfirmOpen = signal(false);
+  readonly provisionAddRateChecked = signal(false);
+  readonly provisionModalNewClient = signal(false);
+  readonly provisionModalOfferRate = signal(false);
+  private pendingProvisionPayload: CreateTripPayload | null = null;
+  private pendingProvisionOptions: {
+    provisionNewClient: boolean;
+    addDestinationRate: boolean;
+    skipNewClientDeliveryPatch: boolean;
+  } | null = null;
   readonly plannedCompletionDisplayLabel = computed(() => {
     const iso = dateTimeLocalValueToIso(this.plannedCompletionDateTime().trim());
     if (!iso) {
@@ -1098,6 +1178,8 @@ export class TripsNewDrawerComponent {
     // Lugares de carga: sugerencias del combobox de la sección de carga.
     this.loadPlacesCatalog.ensureLoaded();
 
+    this.loadOperationalTripsForSchedule();
+
     effect(() => {
       if (this.includeClientBilling()) {
         this.catalog.ensureClientsLoaded();
@@ -1144,6 +1226,15 @@ export class TripsNewDrawerComponent {
     effect(() => {
       if (this.clientId().trim()) {
         this.operationConfigsFeature.loadOperationConfigurations();
+      }
+    });
+
+    effect(() => {
+      if (!this.willCreateNewClient()) {
+        return;
+      }
+      if (!this.destinationPickKey().trim()) {
+        this.destinationPickKey.set(TRIPS_CLIENT_DESTINATION_PICK_NEW);
       }
     });
 
@@ -2551,6 +2642,42 @@ export class TripsNewDrawerComponent {
     );
   }
 
+  private loadOperationalTripsForSchedule(): void {
+    this.tripsApi
+      .getAllTrips({ status: TRIPS_OPERATIONAL_STATUS_FILTER })
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => this.operationalTripsForSchedule.set(items));
+  }
+
+  private validateAssignmentScheduleConflictMessage(): string | null {
+    if (this.historicalAssignment()) {
+      return null;
+    }
+    const window = this.candidateAssignmentSchedule();
+    if (!window) {
+      return null;
+    }
+    const unitId = this.unitId().trim();
+    const operatorId = this.assignedOperatorId().trim();
+    if (!unitId && !operatorId) {
+      return null;
+    }
+    const conflicts = maneuverScheduleAssignmentConflicts(
+      this.operationalTripsForSchedule(),
+      window,
+      { unitId, operatorId },
+    );
+    return maneuverScheduleAssignmentConflictMessage(conflicts);
+  }
+
+  private formatProvisionMoney(raw: string): string {
+    const n = parseNonNegativeNumber(raw);
+    if (n == null) {
+      return '—';
+    }
+    return formatFuelEstimateMoney(n);
+  }
+
   private labelForEquipmentId(id: string): string {
     const v = id.trim();
     if (!v) {
@@ -2890,7 +3017,17 @@ export class TripsNewDrawerComponent {
     if (!this.includeClientBilling()) {
       return;
     }
-    this.toastIfRequiredEmpty(this.clientName(), 'Cliente');
+    const name = this.clientName().trim();
+    if (!name) {
+      this.toastIfRequiredEmpty(name, 'Cliente');
+      return;
+    }
+    if (this.clientNameDuplicateConflict()) {
+      this.toast.show(
+        'Ya existe un cliente con ese nombre. Elígelo de la lista.',
+        'warning',
+      );
+    }
   }
 
   onUnitBlur(): void {
@@ -3037,8 +3174,32 @@ export class TripsNewDrawerComponent {
     if (this.creating()) {
       return;
     }
-    if (this.includeClientBilling() && this.clientId().trim()) {
-      if (!this.destinationPickKey().trim()) {
+    const scheduleConflictMsg = this.validateAssignmentScheduleConflictMessage();
+    if (scheduleConflictMsg) {
+      this.toast.show(scheduleConflictMsg, 'warning');
+      return;
+    }
+    if (this.includeClientBilling()) {
+      if (this.clientNameDuplicateConflict()) {
+        this.toast.show(
+          'Ya existe un cliente con ese nombre. Elígelo de la lista.',
+          'warning',
+        );
+        return;
+      }
+      if (!this.clientId().trim() && !this.willCreateNewClient()) {
+        this.toast.show('Selecciona un cliente de la lista.', 'warning');
+        return;
+      }
+      if (this.willCreateNewClient()) {
+        if (!this.destinationIsNewPick()) {
+          this.toast.show(
+            'Para un cliente nuevo elige «Nuevo destino» y completa la ruta.',
+            'warning',
+          );
+          return;
+        }
+      } else if (!this.destinationPickKey().trim()) {
         this.toast.show('Selecciona el lugar de destino del cliente.', 'warning');
         return;
       }
@@ -3068,6 +3229,8 @@ export class TripsNewDrawerComponent {
       includeClientBilling: this.includeClientBilling(),
       clientName: this.clientName(),
       clientId: this.clientId(),
+      pendingNewClientRegistration:
+        this.includeClientBilling() && this.willCreateNewClient(),
       unitId: this.unitId(),
       unitMatchesConfig: this.selectedUnitMatchesManeuverConfiguration(),
       unitConfigMismatchMessage: this.unitConfigurationMismatchMessage(),
@@ -3113,12 +3276,60 @@ export class TripsNewDrawerComponent {
       this.toast.show(result.message, 'warning');
       return;
     }
+    const newClient = this.willCreateNewClient();
+    const offerRate = this.shouldOfferNewDestinationRate();
+    if (newClient || offerRate) {
+      this.pendingProvisionPayload = result.payload;
+      this.provisionModalNewClient.set(newClient);
+      this.provisionModalOfferRate.set(offerRate);
+      this.provisionAddRateChecked.set(false);
+      this.provisionConfirmOpen.set(true);
+      return;
+    }
     if (result.completionInPast) {
       this.pendingCreatePayload = result.payload;
       this.pastCompletionConfirmOpen.set(true);
       return;
     }
-    this.runCreateTrip(result.payload);
+    this.runCreateTrip(result.payload, {
+      provisionNewClient: false,
+      addDestinationRate: false,
+      skipNewClientDeliveryPatch: false,
+    });
+  }
+
+  confirmProvisionCreate(): void {
+    const payload = this.pendingProvisionPayload;
+    if (!payload) {
+      this.provisionConfirmOpen.set(false);
+      return;
+    }
+    const options = {
+      provisionNewClient: this.provisionModalNewClient(),
+      addDestinationRate:
+        this.provisionModalOfferRate() && this.provisionAddRateChecked(),
+      skipNewClientDeliveryPatch:
+        this.provisionModalNewClient() && this.destinationIsNewPick(),
+    };
+    this.provisionConfirmOpen.set(false);
+    this.pendingProvisionPayload = null;
+    this.provisionAddRateChecked.set(false);
+    if (
+      payload.plannedCompletionAt &&
+      isPlannedCompletionInPast(payload.plannedCompletionAt)
+    ) {
+      this.pendingCreatePayload = payload;
+      this.pendingProvisionOptions = options;
+      this.pastCompletionConfirmOpen.set(true);
+      return;
+    }
+    this.runCreateTrip(payload, options);
+  }
+
+  cancelProvisionCreate(): void {
+    this.provisionConfirmOpen.set(false);
+    this.pendingProvisionPayload = null;
+    this.provisionAddRateChecked.set(false);
   }
 
   confirmPastCompletionCreate(): void {
@@ -3127,17 +3338,306 @@ export class TripsNewDrawerComponent {
       this.pastCompletionConfirmOpen.set(false);
       return;
     }
+    const options = this.pendingProvisionOptions ?? {
+      provisionNewClient: false,
+      addDestinationRate: false,
+      skipNewClientDeliveryPatch: false,
+    };
     this.pastCompletionConfirmOpen.set(false);
     this.pendingCreatePayload = null;
-    this.runCreateTrip(payload);
+    this.pendingProvisionOptions = null;
+    this.runCreateTrip(payload, options);
   }
 
   cancelPastCompletionCreate(): void {
     this.pastCompletionConfirmOpen.set(false);
     this.pendingCreatePayload = null;
+    this.pendingProvisionOptions = null;
   }
 
-  private runCreateTrip(payload: CreateTripPayload): void {
+  readonly provisionOperationLabel = computed(
+    () => this.selectedOperationConfig()?.name?.trim() || this.operationType(),
+  );
+
+  readonly provisionPaymentMethodLabel = computed(() =>
+    tripManeuverPaymentMethodLabel(this.paymentMethod()),
+  );
+
+  readonly provisionCreditSummary = computed(() => {
+    const days = parseTripsNewDrawerCreditDays(this.creditDays());
+    if (days > 0) {
+      return `${days} día${days === 1 ? '' : 's'} de crédito`;
+    }
+    return 'Sin crédito (contado)';
+  });
+
+  readonly maneuverEquipmentsForAxleCount = computed(() => {
+    const hitched = this.selectedUnitHitchedEquipment();
+    const resolve = (id: string) =>
+      hitched.find((e) => resourceIdsEqual(e.id, id.trim()));
+    const out: Equipment[] = [];
+    const primaryId = this.equipmentPrimary().trim();
+    if (primaryId) {
+      const row = resolve(primaryId);
+      if (row) {
+        out.push(row);
+      }
+    } else if (hitched[0]) {
+      out.push(hitched[0]);
+    }
+    if (this.usesMultipleEquipmentOperation()) {
+      const secondaryId = this.equipmentSecondary().trim();
+      if (secondaryId) {
+        const row = resolve(secondaryId);
+        if (row) {
+          out.push(row);
+        }
+      } else if (hitched[1]) {
+        out.push(hitched[1]);
+      }
+    }
+    return out;
+  });
+
+  readonly maneuverConvoyAxleCount = computed(() =>
+    maneuverConvoyAxleCount({
+      unit: this.selectedUnit(),
+      equipments: this.maneuverEquipmentsForAxleCount(),
+    }),
+  );
+
+  readonly provisionOriginCenterLabel = computed(() => {
+    const id = this.originOperationalCenterId().trim();
+    return this.operationalCentersFeature.centerById(id)?.name?.trim() || '—';
+  });
+
+  readonly provisionDestinationSummaryLabel = computed(() => {
+    const scope = this.destinationRateScope();
+    if (scope === 'state') {
+      return this.destinationStateName().trim() || '—';
+    }
+    if (scope === 'municipality') {
+      return (
+        [this.destinationMunicipalityName().trim(), this.destinationStateName().trim()]
+          .filter(Boolean)
+          .join(', ') || '—'
+      );
+    }
+    const line = [
+      this.destinationLocalityName().trim() || this.destination().trim(),
+      this.destinationCityMunicipality().trim() || this.destinationCityLine().trim(),
+      this.destinationCp().trim().length === 5
+        ? `CP ${this.destinationCp().trim()}`
+        : '',
+    ].filter(Boolean);
+    return line.join(' · ') || '—';
+  });
+
+  readonly provisionRouteKmLabel = computed(() => {
+    const km = this.routeKm();
+    return km != null && km > 0 ? `${km.toFixed(1)} km (ida)` : '—';
+  });
+
+  readonly provisionRateDriveTimesLabel = computed(() => {
+    const t = this.destinationRateEstimatedDriveTimeStringsForProvision();
+    if (t.arrival && t.returnValue) {
+      return `Ida ${t.arrival} h · Retorno ${t.returnValue} h`;
+    }
+    return '—';
+  });
+
+  readonly provisionRateAxleLabel = computed(() => {
+    const n = this.maneuverConvoyAxleCount();
+    if (n == null) {
+      return '—';
+    }
+    return `${n} ejes`;
+  });
+
+  readonly provisionRateChargeLabel = computed(() =>
+    this.formatProvisionMoney(this.clientCharge()),
+  );
+  readonly provisionRateOperatorLabel = computed(() =>
+    this.formatProvisionMoney(this.operatorQuota()),
+  );
+  readonly provisionRateCasetasLabel = computed(() =>
+    this.formatProvisionMoney(this.casetasAmount()),
+  );
+  readonly provisionRatePerDiemLabel = computed(() =>
+    this.formatProvisionMoney(this.perDiemAmount()),
+  );
+
+  private runProvisioningSteps$(
+    payload: CreateTripPayload,
+    options: {
+      provisionNewClient: boolean;
+      addDestinationRate: boolean;
+      skipNewClientDeliveryPatch: boolean;
+    },
+  ): Observable<CreateTripPayload> {
+    const client$ = options.provisionNewClient
+      ? this.createNewClientForManeuver$(options.skipNewClientDeliveryPatch)
+      : of(null as Client | null);
+    return client$.pipe(
+      switchMap((client) => {
+        let next = payload;
+        if (client) {
+          next = {
+            ...next,
+            clientId: client.id,
+            clientName: client.name,
+          };
+          this.clientId.set(client.id);
+          this.catalog.reloadClientsPicker();
+        }
+        if (!options.addDestinationRate) {
+          return of(next);
+        }
+        return this.createDestinationRateForManeuver$().pipe(
+          map((rate) => ({ ...next, destinationRateId: rate.id })),
+          catchError((err: unknown) => {
+            if (err instanceof HttpErrorResponse && err.status === 409) {
+              this.toast.show('Ya existe una tarifa para esta ruta.', 'warning');
+              return of(next);
+            }
+            return throwError(() => err);
+          }),
+        );
+      }),
+    );
+  }
+
+  private createNewClientForManeuver$(
+    includeDeliveryInCreate: boolean,
+  ): Observable<Client> {
+    const scope = this.destinationRateScope();
+    const coords = this.destinationCoords();
+    const delivery =
+      includeDeliveryInCreate && this.destinationIsNewPick()
+        ? buildClientDeliveryPayload({
+            scope,
+            postalCode: this.destinationCp(),
+            cityMunicipality: this.destinationCityMunicipality(),
+            locality: this.destinationLocalityName(),
+            settlementConsId: this.destinationSettlementConsId(),
+            municipalityName: this.destinationMunicipalityName(),
+            stateName: this.destinationStateName(),
+            latitude: coords?.lat ?? null,
+            longitude: coords?.lon ?? null,
+            isUnpricedRoute: true,
+          })
+        : undefined;
+    const clientPayload = buildClientPayloadFromManeuverForm({
+      name: this.clientName(),
+      creditDaysRaw: this.creditDays(),
+      paymentMethod: this.paymentMethod(),
+      ...(delivery ? { delivery } : {}),
+    });
+    return this.clientsApi.postClient(clientPayload).pipe(
+      catchError((err: unknown) => {
+        if (err instanceof HttpErrorResponse && err.status === 409) {
+          this.toast.show(
+            'Ya existe un cliente con ese nombre; elígelo de la lista.',
+            'warning',
+          );
+        } else {
+          this.toast.show(
+            parseHttpApiErrorMessage(err) ?? 'No se pudo crear el cliente.',
+            'error',
+          );
+        }
+        return throwError(() => err);
+      }),
+    );
+  }
+
+  private destinationRateEstimatedDriveTimeStringsForProvision(): {
+    arrival: string;
+    returnValue: string;
+  } {
+    const fromSchedule = estimatedDriveTimeStringsFromPlannedSchedule({
+      departureLocal: this.plannedDepartureDateTime(),
+      arrivalLocal: this.plannedArrivalDateTime(),
+      completionLocal: this.plannedCompletionDateTime(),
+    });
+    if (fromSchedule) {
+      return fromSchedule;
+    }
+    const kmLabel = suggestedDriveTimeHoursLabelFromRouteKm(this.routeKm());
+    if (kmLabel) {
+      return { arrival: kmLabel, returnValue: kmLabel };
+    }
+    return { arrival: '', returnValue: '' };
+  }
+
+  private createDestinationRateForManeuver$(): Observable<DestinationRate> {
+    const selected = this.selectedOperationConfig();
+    const driveTimes = this.destinationRateEstimatedDriveTimeStringsForProvision();
+    const priceDraft = buildDestinationRatePriceDraftFromManeuver({
+      operationConfigurationId: selected?.id ?? '',
+      operationConfigurationName: selected?.name ?? this.operationType(),
+      clientCharge: this.clientCharge(),
+      operatorQuota: this.operatorQuota(),
+      casetasAmount: this.casetasAmount(),
+      perDiemAmount: this.perDiemAmount(),
+      axleCount: this.maneuverConvoyAxleCount() ?? undefined,
+    });
+    const scope = this.destinationRateScope();
+    const originId = this.originOperationalCenterId().trim();
+    const coords = this.destinationCoords();
+    const err = validateDestinationRateForm({
+      scope,
+      originOperationalCenterId: originId,
+      postalCode: this.destinationCp(),
+      cityMunicipality:
+        this.destinationCityMunicipality().trim() || this.destinationCityLine(),
+      locality: this.destinationLocalityName(),
+      municipalityName: this.destinationMunicipalityName(),
+      stateName: this.destinationStateName(),
+      priceDrafts: [priceDraft],
+      estimatedArrivalTimeValue: driveTimes.arrival,
+      estimatedReturnTimeValue: driveTimes.returnValue,
+    });
+    if (err) {
+      return throwError(() => new Error(err));
+    }
+    const ratePayload = buildDestinationRatePayloadFromManeuverForm({
+      originOperationalCenterId: originId,
+      scope,
+      postalCode: this.destinationCp(),
+      cityMunicipality:
+        this.destinationCityMunicipality().trim() || this.destinationCityLine(),
+      locality: this.destinationLocalityName(),
+      municipalityName: this.destinationMunicipalityName(),
+      stateName: this.destinationStateName(),
+      routeDistanceKm: this.routeKm(),
+      destinationLatitude: coords?.lat ?? null,
+      destinationLongitude: coords?.lon ?? null,
+      priceDraft,
+      estimatedArrivalTimeValue: driveTimes.arrival,
+      estimatedReturnTimeValue: driveTimes.returnValue,
+    });
+    return this.destinationRatesApi.postDestinationRate(ratePayload).pipe(
+      catchError((err: unknown) => {
+        if (!(err instanceof HttpErrorResponse && err.status === 409)) {
+          this.toast.show(
+            parseHttpApiErrorMessage(err) ?? 'No se pudo registrar la tarifa.',
+            'error',
+          );
+        }
+        return throwError(() => err);
+      }),
+    );
+  }
+
+  private runCreateTrip(
+    payload: CreateTripPayload,
+    options: {
+      provisionNewClient: boolean;
+      addDestinationRate: boolean;
+      skipNewClientDeliveryPatch: boolean;
+    },
+  ): void {
     const pendingUploads: Array<{ kind: TripDocumentKind; file: File }> = [
       ...(this.includeLoadDetails()
         ? this.filesLoad().map((file) => ({ kind: 'load' as const, file }))
@@ -3155,33 +3655,41 @@ export class TripsNewDrawerComponent {
     ];
 
     this.creating.set(true);
-    this.tripsFeature
-      .createTrip(payload)
+    this.runProvisioningSteps$(payload, options)
       .pipe(
-        switchMap((created) => {
-          const uploads$ =
-            pendingUploads.length === 0
-              ? of(created)
-              : forkJoin(
-                  pendingUploads.map(({ kind, file }) =>
-                    this.tripsApi.uploadTripDocument(created.id, kind, file),
-                  ),
-                ).pipe(
-                  switchMap(() => this.tripsApi.getTripById(created.id)),
-                  map((refreshed) => refreshed ?? created),
-                  catchError(() =>
-                    throwError(() => ({
-                      phase: 'documents' as const,
-                      tripId: created.id,
-                    })),
-                  ),
-                );
-          return uploads$.pipe(
-            switchMap((trip) =>
-              this.registerNewClientDeliveryAfterTrip().pipe(map(() => trip)),
-            ),
-          );
-        }),
+        switchMap((resolvedPayload) =>
+          this.tripsFeature.createTrip(resolvedPayload).pipe(
+            switchMap((created) => {
+              const uploads$ =
+                pendingUploads.length === 0
+                  ? of(created)
+                  : forkJoin(
+                      pendingUploads.map(({ kind, file }) =>
+                        this.tripsApi.uploadTripDocument(created.id, kind, file),
+                      ),
+                    ).pipe(
+                      switchMap(() => this.tripsApi.getTripById(created.id)),
+                      map((refreshed) => refreshed ?? created),
+                      catchError(() =>
+                        throwError(() => ({
+                          phase: 'documents' as const,
+                          tripId: created.id,
+                        })),
+                      ),
+                    );
+              return uploads$.pipe(
+                switchMap((trip) => {
+                  if (options.skipNewClientDeliveryPatch) {
+                    return of(trip);
+                  }
+                  return this.registerNewClientDeliveryAfterTrip().pipe(
+                    map(() => trip),
+                  );
+                }),
+              );
+            }),
+          ),
+        ),
         finalize(() => this.creating.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -3216,6 +3724,10 @@ export class TripsNewDrawerComponent {
                   },
                 });
             }
+            return;
+          }
+          if (err instanceof Error && err.message.trim()) {
+            this.toast.show(err.message, 'warning');
             return;
           }
           this.toast.show('No se pudo guardar la maniobra.', 'error');

@@ -787,3 +787,69 @@
   font-weight: 700;
   padding-inline: 1.25rem;
 }
+
+.maniobra-drawer__confirm-copy p + p {
+  margin-top: 0.75rem;
+}
+
+.maniobra-drawer__provision-card {
+  margin-top: 0.65rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--to-radius-md);
+  border: 1px solid color-mix(in srgb, var(--to-color-border) 88%, transparent);
+  background: color-mix(in srgb, var(--to-color-surface-muted) 65%, var(--to-color-surface));
+}
+
+.maniobra-drawer__provision-summary {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  line-height: 1.45;
+
+  li + li {
+    margin-top: 0.45rem;
+  }
+}
+
+.maniobra-drawer__provision-summary-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.maniobra-drawer__provision-summary-icon {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  color: var(--to-color-primary);
+  opacity: 0.92;
+}
+
+.maniobra-drawer__provision-modal {
+  .maniobra-drawer__provision-check {
+    margin-top: 1rem;
+    margin-bottom: 1.35rem;
+  }
+}
+
+.maniobra-drawer__provision-rate-intro {
+  margin-top: 0;
+
+  &--spaced {
+    margin-top: 1rem;
+  }
+}
+
+.maniobra-drawer__provision-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  cursor: pointer;
+
+  input {
+    margin-top: 0.2rem;
+  }
+}

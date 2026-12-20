@@ -1,3 +1,4 @@
+import { formatEstimatedTimeValueNumber } from '@features/clients/utils/destination-rate-estimated-time';
 import { dateTimeLocalValueToIso } from '@features/trips/utils/datetime-local';
 import type { DestinationRate } from '@shared/models/destination-rate.models';
 
@@ -59,5 +60,62 @@ export function computePlannedScheduleSuggestionFromRate(
   return {
     arrivalLocal: dateToDateTimeLocalValue(arrivalDate),
     completionLocal: dateToDateTimeLocalValue(completionDate),
+  };
+}
+
+function msToEstimatedDriveHours(ms: number): number {
+  if (!Number.isFinite(ms) || ms <= 0) {
+    return 0;
+  }
+  const hours = ms / (60 * 60 * 1000);
+  return Math.round(hours * 100) / 100;
+}
+
+/**
+ * Inverso de `computePlannedScheduleSuggestionFromRate`: horas de manejo (ida / retorno)
+ * desde salida, cita cliente y llegada origen del formulario de maniobra.
+ */
+export function computeEstimatedDriveTimesFromPlannedSchedule(params: {
+  departureLocal: string;
+  arrivalLocal: string;
+  completionLocal: string;
+}): { arrivalHours: number; returnHours: number } | null {
+  const departureIso = dateTimeLocalValueToIso(params.departureLocal.trim());
+  const arrivalIso = dateTimeLocalValueToIso(params.arrivalLocal.trim());
+  const completionIso = dateTimeLocalValueToIso(params.completionLocal.trim());
+  if (!departureIso || !arrivalIso || !completionIso) {
+    return null;
+  }
+  const depMs = new Date(departureIso).getTime();
+  const arrMs = new Date(arrivalIso).getTime();
+  const compMs = new Date(completionIso).getTime();
+  if (
+    !Number.isFinite(depMs) ||
+    !Number.isFinite(arrMs) ||
+    !Number.isFinite(compMs)
+  ) {
+    return null;
+  }
+  const arrivalHours = msToEstimatedDriveHours(arrMs - depMs);
+  const returnHours = msToEstimatedDriveHours(compMs - arrMs);
+  if (arrivalHours <= 0 || returnHours <= 0) {
+    return null;
+  }
+  return { arrivalHours, returnHours };
+}
+
+/** Cadenas para `buildCreateDestinationRatePayload` (`estimated*TimeValue`). */
+export function estimatedDriveTimeStringsFromPlannedSchedule(params: {
+  departureLocal: string;
+  arrivalLocal: string;
+  completionLocal: string;
+}): { arrival: string; returnValue: string } | null {
+  const computed = computeEstimatedDriveTimesFromPlannedSchedule(params);
+  if (!computed) {
+    return null;
+  }
+  return {
+    arrival: formatEstimatedTimeValueNumber(computed.arrivalHours),
+    returnValue: formatEstimatedTimeValueNumber(computed.returnHours),
   };
 }

@@ -25,7 +25,6 @@
 @if (newTripOpen()) {
   @defer {
     <app-trips-new-drawer
-      [activeTrips]="tripsFeature.trips()"
       (dismiss)="newTripOpen.set(false)"
       (saved)="onTripCreated($event)"
     />

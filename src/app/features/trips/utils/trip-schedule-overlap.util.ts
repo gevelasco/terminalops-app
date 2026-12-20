@@ -1,5 +1,6 @@
 import type { Trip, TripStatus } from '@shared/models/logistics.models';
 import { tripCompletionIso, tripDepartureIso } from '@features/trips/utils/trip-schedule-accessors';
+import { resourceIdsEqual } from '@shared/utils/resource-id';
 
 export type TripScheduleWindow = {
   startMs: number;
@@ -50,36 +51,61 @@ export function tripConflictsWithActiveSchedule(
   return tripScheduleWindowsOverlap(candidate, other);
 }
 
-export function resourceIdsBlockedBySchedule(
+export type ManeuverScheduleAssignmentConflicts = {
+  unit: boolean;
+  operator: boolean;
+};
+
+/** Solape salida→regreso con maniobras `scheduled` / `in_transit`. */
+export function maneuverScheduleAssignmentConflicts(
   trips: readonly Trip[],
   candidate: TripScheduleWindow,
-  resource: {
-    unitId?: string;
-    operatorId?: string;
-    equipmentIds?: readonly string[];
-  },
-): boolean {
+  resource: { unitId: string; operatorId: string },
+): ManeuverScheduleAssignmentConflicts {
+  const unitId = resource.unitId.trim();
+  const operatorId = resource.operatorId.trim();
+  let unit = false;
+  let operator = false;
   for (const trip of trips) {
     if (!ACTIVE.includes(trip.status)) {
       continue;
     }
-    const unitMatch =
-      resource.unitId != null &&
-      resource.unitId.length > 0 &&
-      trip.unitId === resource.unitId;
-    const operatorMatch =
-      resource.operatorId != null &&
-      resource.operatorId.length > 0 &&
-      trip.operatorId === resource.operatorId;
-    const equipmentMatch =
-      resource.equipmentIds?.some((id) => (trip.equipmentIds ?? []).includes(id)) ??
-      false;
-    if (!unitMatch && !operatorMatch && !equipmentMatch) {
+    if (!tripConflictsWithActiveSchedule(trip, candidate)) {
       continue;
     }
-    if (tripConflictsWithActiveSchedule(trip, candidate)) {
-      return true;
+    if (unitId && resourceIdsEqual(trip.unitId, unitId)) {
+      unit = true;
+    }
+    if (operatorId && resourceIdsEqual(trip.operatorId, operatorId)) {
+      operator = true;
+    }
+    if (unit && operator) {
+      break;
     }
   }
-  return false;
+  return { unit, operator };
+}
+
+export function maneuverScheduleAssignmentConflictMessage(
+  conflicts: ManeuverScheduleAssignmentConflicts,
+): string | null {
+  if (conflicts.unit && conflicts.operator) {
+    return (
+      'La unidad y el operador seleccionados ya están programados o en viaje ' +
+      'entre la salida y el regreso que indicaste.'
+    );
+  }
+  if (conflicts.unit) {
+    return (
+      'La unidad seleccionada ya está programada o en viaje entre la salida ' +
+      'y el regreso que indicaste.'
+    );
+  }
+  if (conflicts.operator) {
+    return (
+      'El operador seleccionado ya está programado o en viaje entre la salida ' +
+      'y el regreso que indicaste.'
+    );
+  }
+  return null;
 }

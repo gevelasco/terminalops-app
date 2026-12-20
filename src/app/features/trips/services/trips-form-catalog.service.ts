@@ -36,6 +36,7 @@ export class TripsFormCatalogService {
 
   private disposed = false;
   private clientsStarted = false;
+  private clientsSub: Subscription | null = null;
   private fleetStarted = false;
   private fleetFilterKey = '';
   private fleetSub: Subscription | null = null;
@@ -60,30 +61,47 @@ export class TripsFormCatalogService {
    * El expediente completo (entregas, pago) se pide al elegir cliente en el drawer.
    */
   ensureClientsLoaded(): void {
-    if (this.disposed || this.clientsStarted) {
+    this.loadClientsPicker({ requireStarted: false, force: false });
+  }
+
+  /** Tras alta de cliente en programación (lista alineada al servidor). */
+  reloadClientsPicker(): void {
+    this.loadClientsPicker({ requireStarted: false, force: true });
+  }
+
+  private loadClientsPicker(options: {
+    requireStarted: boolean;
+    force: boolean;
+  }): void {
+    if (this.disposed) {
+      return;
+    }
+    if (options.requireStarted && !this.clientsStarted) {
+      return;
+    }
+    if (!options.force && this.clientsStarted) {
       return;
     }
     this.clientsStarted = true;
     const requestId = this.requestGen.next();
     this._clientsLoading.set(true);
-    this.loadSubs.push(
-      this.clientsApi
-        .getClientPickerOptions()
-        .pipe(
-          map((rows) => rows.map((r) => ({ id: r.id, name: r.name }) satisfies Client)),
-          catchError(() => of([] as Client[])),
-          finalize(() => {
-            if (this.requestGen.isCurrent(requestId)) {
-              this._clientsLoading.set(false);
-            }
-          }),
-        )
-        .subscribe((rows) => {
-          if (this.canApplyResponse(requestId)) {
-            this._clients.set(rows);
+    this.clientsSub?.unsubscribe();
+    this.clientsSub = this.clientsApi
+      .getClientPickerOptions()
+      .pipe(
+        map((rows) => rows.map((r) => ({ id: r.id, name: r.name }) satisfies Client)),
+        catchError(() => of([] as Client[])),
+        finalize(() => {
+          if (this.requestGen.isCurrent(requestId)) {
+            this._clientsLoading.set(false);
           }
         }),
-    );
+      )
+      .subscribe((rows) => {
+        if (this.canApplyResponse(requestId)) {
+          this._clients.set(rows);
+        }
+      });
   }
 
   /**
@@ -220,6 +238,8 @@ export class TripsFormCatalogService {
       sub.unsubscribe();
     }
     this.loadSubs.length = 0;
+    this.clientsSub?.unsubscribe();
+    this.clientsSub = null;
     this.fleetSub?.unsubscribe();
     this.fleetSub = null;
     this.operatorsSub?.unsubscribe();
