@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, of, shareReplay } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { normalizePlaceKey } from '@shared/models/destination-rate-scope';
+import { normalizeMexicanStateKey } from '@shared/utils/mexico-state-display.util';
 import type { ToSelectOption } from '@shared/ui/to-select/to-select.component';
 
 type MunicipalitiesByState = Readonly<Record<string, readonly string[]>>;
@@ -41,7 +42,9 @@ export class MexicoMunicipalitiesService {
   }
 
   municipalitiesForState(stateLabel: string): Observable<readonly string[]> {
-    const wanted = normalizePlaceKey(stateLabel);
+    const wanted =
+      normalizeMexicanStateKey(stateLabel) ||
+      normalizePlaceKey(stateLabel);
     if (!wanted) {
       return of([]);
     }

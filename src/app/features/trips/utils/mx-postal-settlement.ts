@@ -1,4 +1,5 @@
 import type { MxPostalSettlement } from '@shared/services/mexico-postal-code.service';
+import { canonicalMexicanStateLabel } from '@shared/utils/mexico-state-display.util';
 
 /** CP mexicano: solo dígitos, máximo 5. */
 export function normalizeMxPostalCodeDigits(raw: string): string {
@@ -145,7 +146,7 @@ export function municipalityFromSepomexSettlements(
 
 export function cityMunicipalityLineFromSettlement(s: MxPostalSettlement): string {
   const left = s.city.trim() || s.municipality.trim();
-  const state = s.state.trim();
+  const state = canonicalMexicanStateLabel(s.state);
   if (left && state) {
     return `${left}, ${state}`;
   }

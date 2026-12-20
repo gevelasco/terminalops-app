@@ -20,6 +20,7 @@ import {
   fleetCoveragePaymentConfirmDateHint,
   fleetCoveragePaymentConfirmModalTitle,
   fleetCoveragePaymentConfirmSubmitDisabled,
+  type FleetCoveragePaymentConfirmKind,
   type FleetCoveragePaymentConfirmRequest,
 } from '@features/fleet/utils/fleet-coverage-payment-confirm.util';
 import {
@@ -265,8 +266,16 @@ export class FleetEquipmentDetailDrawerFacade {
     ),
   );
   readonly coveragePaymentConfirmModalTitle = computed(() => {
-    const kind = this.coveragePaymentConfirmRequest()?.kind;
-    return kind ? fleetCoveragePaymentConfirmModalTitle(kind) : 'Confirmar pago';
+    const req = this.coveragePaymentConfirmRequest();
+    if (!req) {
+      return 'Confirmar pago';
+    }
+    if (req.kind === 'tenure') {
+      return this.tenureMode() === 'leased'
+        ? 'Confirmar pago de renta'
+        : 'Confirmar cuota de financiamiento';
+    }
+    return fleetCoveragePaymentConfirmModalTitle(req.kind);
   });
   private readonly insurancePaymentExpenses = signal<Expense[]>([]);
   private insurancePaymentExpensesLoadId = 0;
@@ -2103,17 +2112,20 @@ export class FleetEquipmentDetailDrawerFacade {
     if (!dueDate) {
       return;
     }
-    this.openCoveragePaymentConfirm(dueDate);
+    this.openCoveragePaymentConfirm('insurance', dueDate);
   }
 
   confirmInsurancePaymentCycle(dueDate: string): void {
     if (!this.canWriteFleet() || this.saving()) {
       return;
     }
-    this.openCoveragePaymentConfirm(dueDate);
+    this.openCoveragePaymentConfirm('insurance', dueDate);
   }
 
-  openCoveragePaymentConfirm(dueDate: string): void {
+  openCoveragePaymentConfirm(
+    kind: FleetCoveragePaymentConfirmKind,
+    dueDate: string,
+  ): void {
     if (!this.canWriteFleet() || this.saving()) {
       return;
     }
@@ -2122,7 +2134,7 @@ export class FleetEquipmentDetailDrawerFacade {
       return;
     }
     this.coveragePaymentConfirmDate.set(localDateInputValue());
-    this.coveragePaymentConfirmRequest.set({ kind: 'insurance', dueDate: normalized });
+    this.coveragePaymentConfirmRequest.set({ kind, dueDate: normalized });
   }
 
   closeCoveragePaymentConfirm(): void {
@@ -2142,7 +2154,11 @@ export class FleetEquipmentDetailDrawerFacade {
       this.toast.show('Indica una fecha de pago válida (no futura).', 'error');
       return;
     }
-    this.runInsurancePaymentCycle(request.dueDate, paidAtIso);
+    if (request.kind === 'insurance') {
+      this.runInsurancePaymentCycle(request.dueDate, paidAtIso);
+      return;
+    }
+    this.runTenurePaymentCycle(request.dueDate, paidAtIso);
   }
 
   private clearCoveragePaymentConfirm(): void {
@@ -2378,17 +2394,34 @@ export class FleetEquipmentDetailDrawerFacade {
     if (!this.canWriteFleet() || this.saving()) {
       return;
     }
+    this.openCoveragePaymentConfirm('tenure', dueDate);
+  }
+
+  private tenurePaymentSuccessMessage(): string {
+    return this.tenureMode() === 'leased'
+      ? 'Pago de renta registrado.'
+      : 'Cuota de financiamiento registrada.';
+  }
+
+  private runTenurePaymentCycle(dueDate: string, paidAtIso: string): void {
+    if (!this.canWriteFleet() || this.saving()) {
+      return;
+    }
     confirmFleetCoverageSchedulePayment({
       expensesApi: this.expensesApi,
       toast: this.toast,
       destroyRef: this.destroyRef,
       schedule: this.tenurePaymentSchedule(),
       dueDate,
-      successMessage: 'Cuota de financiamiento registrada.',
+      paidAtIso,
+      successMessage: this.tenurePaymentSuccessMessage(),
       missingExpenseMessage:
         'No se encontró el gasto asociado. Edita la tenencia para regenerar.',
       setSaving: (saving) => this.saving.set(saving),
-      onSuccess: () => this.reloadTenurePaymentExpenses(),
+      onSuccess: () => {
+        this.clearCoveragePaymentConfirm();
+        this.reloadTenurePaymentExpenses();
+      },
     });
   }
 

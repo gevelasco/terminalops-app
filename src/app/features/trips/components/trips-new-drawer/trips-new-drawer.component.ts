@@ -117,7 +117,10 @@ import {
 import { validateDestinationRateForm } from '@features/clients/utils/destination-rate-payload';
 import { MexicoGeoStateService } from '@shared/services/mexico-geo-state.service';
 import { MexicoMunicipalitiesService } from '@shared/services/mexico-municipalities.service';
-import { displayMexicanStateLabel } from '@shared/utils/mexico-state-display.util';
+import {
+  canonicalMexicanStateLabel,
+  mexicanStateSelectOptionsFromGeoFeatureNames,
+} from '@shared/utils/mexico-state-display.util';
 import type { DestinationRate } from '@shared/models/destination-rate.models';
 import {
   normalizeDestinationRateScope,
@@ -1545,16 +1548,13 @@ export class TripsNewDrawerComponent {
       .whenReady()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((geo) => {
-        const opts =
+        const names =
           geo?.features
             ?.map((f) => f.properties?.name?.trim() ?? '')
-            .filter(Boolean)
-            .sort((a, b) => a.localeCompare(b, 'es'))
-            .map((name) => ({
-              value: name,
-              label: displayMexicanStateLabel(name),
-            })) ?? [];
-        this.newDestinationStateOptions.set(opts);
+            .filter(Boolean) ?? [];
+        this.newDestinationStateOptions.set(
+          mexicanStateSelectOptionsFromGeoFeatureNames(names),
+        );
       });
 
     effect((onCleanup) => {
@@ -1605,7 +1605,10 @@ export class TripsNewDrawerComponent {
       }
       const settlement = this.destinationSelectedSettlement();
       this.destinationMunicipalityName.set(settlement?.municipality?.trim() ?? '');
-      this.destinationStateName.set(settlement?.state?.trim() ?? '');
+      const stateRaw = settlement?.state?.trim() ?? '';
+      this.destinationStateName.set(
+        stateRaw ? canonicalMexicanStateLabel(stateRaw) : '',
+      );
       this.destinationCityMunicipality.set(
         settlement ? cityMunicipalityLineFromSettlement(settlement) : '',
       );
@@ -2478,7 +2481,9 @@ export class TripsNewDrawerComponent {
   private applyScopedDestinationPrefill(
     prefill: TripRouteEndpointPrefill,
   ): void {
-    const stateName = prefill.stateName?.trim() || '';
+    const stateName = prefill.stateName?.trim()
+      ? canonicalMexicanStateLabel(prefill.stateName)
+      : '';
     const municipalityName = prefill.municipalityName?.trim() || '';
     const cityMunicipality =
       prefill.cityMunicipality?.trim() ||
@@ -2851,7 +2856,7 @@ export class TripsNewDrawerComponent {
   }
 
   onNewDestinationStatePicked(value: string): void {
-    const next = value.trim();
+    const next = canonicalMexicanStateLabel(value);
     const prev = this.destinationStateName().trim();
     this.destinationStateName.set(next);
     if (next !== prev) {

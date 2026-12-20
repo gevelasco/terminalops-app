@@ -17,6 +17,10 @@ import {
 import { installAutocompleteOutsideDismiss } from '@shared/ui/autocomplete-outside-dismiss';
 import { normalizePlaceKey } from '@shared/models/destination-rate-scope';
 import type { ToSelectOption } from '@shared/ui/to-select/to-select.component';
+import {
+  canonicalMexicanStateLabel,
+  mexicanStateSelectValuesMatch,
+} from '@shared/utils/mexico-state-display.util';
 
 const MAX_VISIBLE = 60;
 
@@ -146,10 +150,10 @@ export class DestinationRatePlaceComboboxComponent {
   private readonly filteredOptions = computed(() => {
     const q = normalizePlaceKey(this.inputText());
     const opts = this.options();
-    const committed = normalizePlaceKey(this.value());
+    const committedKey = normalizePlaceKey(this.value());
+    const committedCanon = normalizePlaceKey(canonicalMexicanStateLabel(this.value()));
     // Valor ya elegido y aún no filtró: muestra todo el catálogo.
-    // Si no, al editar solo aparece la opción anterior (p. ej. "Distrito Federal").
-    if (!q || q === committed) {
+    if (!q || q === committedKey || q === committedCanon) {
       return opts;
     }
     return opts.filter((o) =>
@@ -178,8 +182,10 @@ export class DestinationRatePlaceComboboxComponent {
     // revierte el filtro al valor confirmado y el autocomplete “no responde”.
     effect(() => {
       const committed = this.value().trim();
-      const opt = this.options().find((o) => o.value.trim() === committed);
-      const display = (opt?.label ?? committed).trim();
+      const opt = this.options().find((o) =>
+        mexicanStateSelectValuesMatch(o.value, committed),
+      );
+      const display = (opt?.label ?? canonicalMexicanStateLabel(committed)).trim();
       untracked(() => {
         if (this.open()) {
           return;

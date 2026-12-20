@@ -101,9 +101,16 @@
 >
   @if (vm.coveragePaymentConfirmRequest(); as req) {
     <p class="fleet-coverage-confirm-copy">
-      Vas a registrar el pago del ciclo de póliza con vencimiento
-      <strong>{{ vm.formatYmd(req.dueDate) }}</strong>. El gasto quedará marcado
-      como pagado con la fecha que indiques.
+      @if (req.kind === 'insurance') {
+        Vas a registrar el pago del ciclo de póliza con vencimiento
+        <strong>{{ vm.formatYmd(req.dueDate) }}</strong>. El gasto quedará marcado
+        como pagado con la fecha que indiques.
+      } @else {
+        Vas a registrar el pago del ciclo de
+        {{ vm.tenureMode() === "leased" ? "renta" : "financiamiento" }}
+        con vencimiento <strong>{{ vm.formatYmd(req.dueDate) }}</strong>. El gasto
+        quedará marcado como pagado con la fecha exacta que indiques.
+      }
     </p>
     <p class="fleet-coverage-confirm-copy fleet-coverage-confirm-hint">
       {{ vm.coveragePaymentConfirmDateHint() }}

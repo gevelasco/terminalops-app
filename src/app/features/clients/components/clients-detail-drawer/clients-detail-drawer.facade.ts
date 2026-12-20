@@ -56,6 +56,7 @@ import type {
   ClientPaymentHistoryRow,
   ClientUpcomingPaymentRow,
 } from '@features/clients/utils/client-balance-summary';
+import { groupClientPaymentHistoryByTrip } from '@features/clients/utils/client-payment-history-group.util';
 import {
   TRIP_MANEUVER_PAYMENT_METHOD_OPTIONS,
   tripManeuverPaymentMethodLabel,
@@ -847,14 +848,18 @@ export class ClientsDetailDrawerFacade {
     return row?.amount ?? 0;
   }
 
+  groupPaymentHistory(rows: readonly ClientPaymentHistoryRow[]) {
+    return groupClientPaymentHistoryByTrip(rows);
+  }
+
   paymentHistoryKindLabel(row: ClientPaymentHistoryRow): string {
     return row.paymentKind === 'installment' ? 'Abono' : 'Liquidación';
   }
 
-  paymentHistoryKindMetaClass(row: ClientPaymentHistoryRow): string {
+  paymentHistoryKindBadgeClass(row: ClientPaymentHistoryRow): string {
     return row.paymentKind === 'installment'
-      ? 'clients-balance-pay-table__amount-meta'
-      : 'clients-balance-pay-table__amount-meta clients-balance-pay-table__amount-meta--settlement';
+      ? 'clients-balance-pay-kind-badge clients-balance-pay-kind-badge--installment'
+      : 'clients-balance-pay-kind-badge clients-balance-pay-kind-badge--settlement';
   }
 
 

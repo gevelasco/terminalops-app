@@ -289,8 +289,16 @@ export class FleetUnitDetailDrawerFacade {
     ),
   );
   readonly coveragePaymentConfirmModalTitle = computed(() => {
-    const kind = this.coveragePaymentConfirmRequest()?.kind;
-    return kind ? fleetCoveragePaymentConfirmModalTitle(kind) : 'Confirmar pago';
+    const req = this.coveragePaymentConfirmRequest();
+    if (!req) {
+      return 'Confirmar pago';
+    }
+    if (req.kind === 'tenure') {
+      return this.tenureMode() === 'leased'
+        ? 'Confirmar pago de renta'
+        : 'Confirmar cuota de financiamiento';
+    }
+    return fleetCoveragePaymentConfirmModalTitle(req.kind);
   });
   private readonly insurancePaymentExpenses = signal<Expense[]>([]);
   private insurancePaymentExpensesLoadId = 0;
@@ -2456,7 +2464,11 @@ export class FleetUnitDetailDrawerFacade {
       this.runInsurancePaymentCycle(request.dueDate, paidAtIso);
       return;
     }
-    this.runGpsPaymentCycle(request.dueDate, paidAtIso);
+    if (request.kind === 'gps') {
+      this.runGpsPaymentCycle(request.dueDate, paidAtIso);
+      return;
+    }
+    this.runTenurePaymentCycle(request.dueDate, paidAtIso);
   }
 
   private clearCoveragePaymentConfirm(): void {
@@ -2602,17 +2614,34 @@ export class FleetUnitDetailDrawerFacade {
     if (!this.canWriteFleet() || this.saving()) {
       return;
     }
+    this.openCoveragePaymentConfirm('tenure', dueDate);
+  }
+
+  private tenurePaymentSuccessMessage(): string {
+    return this.tenureMode() === 'leased'
+      ? 'Pago de renta registrado.'
+      : 'Cuota de financiamiento registrada.';
+  }
+
+  private runTenurePaymentCycle(dueDate: string, paidAtIso: string): void {
+    if (!this.canWriteFleet() || this.saving()) {
+      return;
+    }
     confirmFleetCoverageSchedulePayment({
       expensesApi: this.expensesApi,
       toast: this.toast,
       destroyRef: this.destroyRef,
       schedule: this.tenurePaymentSchedule(),
       dueDate,
-      successMessage: 'Cuota de financiamiento registrada.',
+      paidAtIso,
+      successMessage: this.tenurePaymentSuccessMessage(),
       missingExpenseMessage:
         'No se encontró el gasto asociado. Edita la tenencia para regenerar.',
       setSaving: (saving) => this.saving.set(saving),
-      onSuccess: () => this.reloadTenurePaymentExpenses(),
+      onSuccess: () => {
+        this.clearCoveragePaymentConfirm();
+        this.reloadTenurePaymentExpenses();
+      },
     });
   }
 

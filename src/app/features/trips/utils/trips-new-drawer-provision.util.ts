@@ -15,6 +15,7 @@ import {
   normalizeTripsNewDrawerPaymentMethod,
   parseTripsNewDrawerCreditDays,
 } from '@features/trips/utils/trips-new-drawer-submit.util';
+import { localDateInputValue } from '@features/trips/utils/datetime-local';
 
 export function normalizeClientNameKey(name: string): string {
   return name.trim().toLowerCase();
@@ -75,6 +76,7 @@ export function buildClientPayloadFromManeuverForm(params: {
   );
   return {
     name,
+    relationshipStartedOn: localDateInputValue(),
     payment: {
       hasCredit,
       ...(hasCredit ? { creditDays } : {}),

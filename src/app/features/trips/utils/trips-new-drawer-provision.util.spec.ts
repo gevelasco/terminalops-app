@@ -1,3 +1,4 @@
+import { localDateInputValue } from '@features/trips/utils/datetime-local';
 import {
   buildClientPayloadFromManeuverForm,
   clientCatalogHasName,
@@ -59,6 +60,7 @@ describe('trips-new-drawer-provision.util', () => {
     expect(payload.payment?.hasCredit).toBe(true);
     expect(payload.payment?.creditDays).toBe(30);
     expect(payload.payment?.defaultPaymentMethod).toBe('transfer');
+    expect(payload.relationshipStartedOn).toBe(localDateInputValue());
   });
 
   it('buildClientPayloadFromManeuverForm includes delivery', () => {

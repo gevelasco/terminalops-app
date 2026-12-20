@@ -186,16 +186,44 @@
   color: var(--to-color-text);
 }
 
-.clients-balance-pay-table__amount-meta {
+.clients-balance-pay-table__amount-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.clients-balance-pay-table__cobro-count {
   display: block;
-  margin-top: 0.15rem;
-  font-size: 0.75rem;
+  margin-top: 0.2rem;
+  font-size: 0.7rem;
+  font-weight: 500;
   color: var(--to-color-text-muted);
 }
 
-.clients-balance-pay-table__amount-meta--settlement {
-  color: color-mix(in srgb, var(--to-color-primary) 70%, var(--to-color-text-muted));
+.clients-balance-pay-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.65rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  border: 1px solid transparent;
+}
+
+.clients-balance-pay-kind-badge--installment {
+  color: color-mix(in srgb, var(--to-color-warning, #b45309) 85%, var(--to-color-text));
+  background: color-mix(in srgb, var(--to-color-warning, #b45309) 10%, transparent);
+  border-color: color-mix(in srgb, var(--to-color-warning, #b45309) 22%, transparent);
+}
+
+.clients-balance-pay-kind-badge--settlement {
+  color: color-mix(in srgb, var(--to-color-primary) 80%, var(--to-color-text));
+  background: color-mix(in srgb, var(--to-color-primary) 9%, transparent);
+  border-color: color-mix(in srgb, var(--to-color-primary) 22%, transparent);
 }
 
 .clients-balance-pay-table__kind {

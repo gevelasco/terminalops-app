@@ -3,7 +3,7 @@ import {
   localDateInputValue,
 } from '@features/trips/utils/datetime-local';
 
-export type FleetCoveragePaymentConfirmKind = 'insurance' | 'gps';
+export type FleetCoveragePaymentConfirmKind = 'insurance' | 'gps' | 'tenure';
 
 export type FleetCoveragePaymentConfirmRequest = {
   kind: FleetCoveragePaymentConfirmKind;
@@ -13,7 +13,14 @@ export type FleetCoveragePaymentConfirmRequest = {
 export function fleetCoveragePaymentConfirmModalTitle(
   kind: FleetCoveragePaymentConfirmKind,
 ): string {
-  return kind === 'insurance' ? 'Confirmar pago de póliza' : 'Confirmar pago de GPS';
+  switch (kind) {
+    case 'insurance':
+      return 'Confirmar pago de póliza';
+    case 'gps':
+      return 'Confirmar pago de GPS';
+    case 'tenure':
+      return 'Confirmar pago de tenencia';
+  }
 }
 
 function formatPaymentDateLabel(yyyyMmDd: string): string {

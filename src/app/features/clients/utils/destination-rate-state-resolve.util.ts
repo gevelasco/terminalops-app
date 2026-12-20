@@ -4,6 +4,7 @@ import {
   type MexicoStatesGeoJson,
 } from '@features/trips/utils/trips-map-state-activity';
 import {
+  canonicalMexicanStateLabel,
   mexicanStateNamesEquivalent,
   normalizeMexicanStateKey,
 } from '@shared/utils/mexico-state-display.util';
@@ -59,7 +60,10 @@ export function resolveDestinationRatePlaceFields(rate: {
     }
   }
 
-  return { municipality, state };
+  return {
+    municipality,
+    state: state ? canonicalMexicanStateLabel(state) : '',
+  };
 }
 
 /** Etiqueta de estado → nombre del polígono en `mexico-states.json`. */

@@ -97,9 +97,13 @@ export class ClientDeliveryLocationFieldsComponent {
     clientDeliveryRouteLinkHint(this.routeLinkStatus()),
   );
 
-  readonly showCoords = computed(
-    () => this.latitude() != null && this.longitude() != null,
-  );
+  /** Solo CP: en municipio/estado las coordenadas se resuelven en segundo plano. */
+  readonly showCoords = computed(() => {
+    if (this.rateScope() !== 'postal_code') {
+      return false;
+    }
+    return this.latitude() != null && this.longitude() != null;
+  });
 
   readonly latDisplay = computed(() => this.formatCoord(this.latitude()));
   readonly lonDisplay = computed(() => this.formatCoord(this.longitude()));

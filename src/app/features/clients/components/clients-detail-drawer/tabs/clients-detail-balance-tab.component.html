@@ -255,56 +255,79 @@
             </thead>
             <tbody>
               @for (
-                row of ps.paymentHistory;
-                track row.paymentId ?? row.tripId + row.collectedYmd + row.amount
+                group of vm.groupPaymentHistory(ps.paymentHistory);
+                track group.tripId
               ) {
-                <tr>
-                  <td class="fleet-unit-detail__mono">{{ row.maneuverCode }}</td>
-                  <td>{{ row.dueLabel }}</td>
-                  <td>{{ row.collectedLabel }}</td>
-                  <td class="clients-balance-pay-table__amount">
-                    <span class="clients-balance-pay-table__amount-main">{{
-                      vm.balanceMoney(row.amount)
-                    }}</span>
-                    <span [class]="vm.paymentHistoryKindMetaClass(row)">{{
-                      vm.paymentHistoryKindLabel(row)
-                    }}</span>
-                  </td>
-                  <td>{{ vm.delayDaysLabel(row.delayDays) }}</td>
-                  @if (vm.canWriteTrips()) {
-                    <td class="clients-balance-pay-table__action-cell">
-                      @if (vm.canRevertPaymentRow(row)) {
-                        <span
-                          class="clients-balance-pay-table__action-tooltip"
-                          [attr.data-tooltip]="
-                            'Revertir cobro de ' + row.maneuverCode
-                          "
-                        >
-                          <button
-                            type="button"
-                            class="clients-balance-pay-table__revert"
-                            [disabled]="vm.collectionConfirming() || vm.saving()"
-                            [attr.aria-label]="
-                              'Revertir cobro de la maniobra ' + row.maneuverCode
-                            "
-                            (click)="vm.openPaymentRevertConfirm(row)"
+                @for (
+                  row of group.entries;
+                  track row.paymentId ?? row.tripId + row.collectedYmd + row.amount;
+                  let first = $first
+                ) {
+                  <tr>
+                    @if (first) {
+                      <td
+                        class="fleet-unit-detail__mono"
+                        [attr.rowspan]="group.entries.length"
+                      >
+                        {{ group.maneuverCode }}
+                        @if (group.entries.length > 1) {
+                          <span class="clients-balance-pay-table__cobro-count"
+                            >{{ group.entries.length }} cobros</span
                           >
-                            <img
-                              class="clients-balance-pay-table__revert-icon"
-                              [src]="revertCollectionIconSrc"
-                              alt=""
-                              width="16"
-                              height="16"
-                              aria-hidden="true"
-                            />
-                          </button>
-                        </span>
-                      } @else {
-                        <span class="clients-balance-pay-table__action-empty">—</span>
-                      }
+                        }
+                      </td>
+                      <td [attr.rowspan]="group.entries.length">
+                        {{ group.dueLabel }}
+                      </td>
+                    }
+                    <td>{{ row.collectedLabel }}</td>
+                    <td class="clients-balance-pay-table__amount">
+                      <span class="clients-balance-pay-table__amount-line">
+                        <span class="clients-balance-pay-table__amount-main">{{
+                          vm.balanceMoney(row.amount)
+                        }}</span>
+                        <span [class]="vm.paymentHistoryKindBadgeClass(row)">{{
+                          vm.paymentHistoryKindLabel(row)
+                        }}</span>
+                      </span>
                     </td>
-                  }
-                </tr>
+                    <td>{{ vm.delayDaysLabel(row.delayDays) }}</td>
+                    @if (vm.canWriteTrips()) {
+                      <td class="clients-balance-pay-table__action-cell">
+                        @if (vm.canRevertPaymentRow(row)) {
+                          <span
+                            class="clients-balance-pay-table__action-tooltip"
+                            [attr.data-tooltip]="
+                              'Revertir cobro de ' + group.maneuverCode
+                            "
+                          >
+                            <button
+                              type="button"
+                              class="clients-balance-pay-table__revert"
+                              [disabled]="vm.collectionConfirming() || vm.saving()"
+                              [attr.aria-label]="
+                                'Revertir cobro de la maniobra ' +
+                                group.maneuverCode
+                              "
+                              (click)="vm.openPaymentRevertConfirm(row)"
+                            >
+                              <img
+                                class="clients-balance-pay-table__revert-icon"
+                                [src]="revertCollectionIconSrc"
+                                alt=""
+                                width="16"
+                                height="16"
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </span>
+                        } @else {
+                          <span class="clients-balance-pay-table__action-empty">—</span>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
               }
             </tbody>
           </table>

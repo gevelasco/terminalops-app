@@ -31,7 +31,10 @@ import {
 } from '@shared/models/destination-rate-scope';
 import { ToInputComponent } from '@shared/ui/to-input/to-input.component';
 import { ToSelectComponent, type ToSelectOption } from '@shared/ui/to-select/to-select.component';
-import { displayMexicanStateLabel } from '@shared/utils/mexico-state-display.util';
+import {
+  canonicalMexicanStateLabel,
+  mexicanStateSelectOptionsFromGeoFeatureNames,
+} from '@shared/utils/mexico-state-display.util';
 import { DestinationRatePlaceComboboxComponent } from './destination-rate-place-combobox.component';
 
 @Component({
@@ -89,13 +92,13 @@ export class DestinationRateLocationFieldsComponent {
       .whenReady()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((geo) => {
-        const opts =
+        const names =
           geo?.features
             ?.map((f) => f.properties?.name?.trim() ?? '')
-            .filter(Boolean)
-            .sort((a, b) => a.localeCompare(b, 'es'))
-            .map((name) => ({ value: name, label: name })) ?? [];
+            .filter(Boolean) ?? [];
+        const opts = mexicanStateSelectOptionsFromGeoFeatureNames(names);
         this.stateOptionsSignal.set(opts);
+        this.canonicalizeStateNameFromStorage();
       });
     effect(() => {
       const cp = normalizeMxPostalCodeDigits(this.postalCode());
@@ -160,7 +163,7 @@ export class DestinationRateLocationFieldsComponent {
   });
 
   onStateNameChange(value: string): void {
-    const next = String(value ?? '').trim();
+    const next = canonicalMexicanStateLabel(String(value ?? ''));
     const prev = this.stateName().trim();
     if (next === prev) {
       // Re-sincroniza UI del autocomplete (mismo valor tras re-selección).
@@ -212,9 +215,21 @@ export class DestinationRateLocationFieldsComponent {
     }
   }
 
+  private canonicalizeStateNameFromStorage(): void {
+    const current = this.stateName().trim();
+    if (!current) {
+      return;
+    }
+    const canonical = canonicalMexicanStateLabel(current);
+    if (canonical !== current) {
+      this.stateName.set(canonical);
+      this.syncCityMunicipalityFromScopeFields();
+    }
+  }
+
   private syncCityMunicipalityFromScopeFields(): void {
     const scope = this.scope();
-    const state = this.stateName().trim();
+    const state = canonicalMexicanStateLabel(this.stateName());
     const muni = this.municipalityName().trim();
     if (scope === 'state') {
       this.cityMunicipality.set(state);
