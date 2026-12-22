@@ -123,8 +123,32 @@ describe('buildDashboardUpcomingPayments', () => {
     expect(rows.map((row) => row.displayLabel)).toEqual([
       'GPS - T-202',
       'Seguro - EQ-05',
-      'Pago - Juan Pérez',
+      'Pago operador - Juan Pérez',
     ]);
+  });
+
+  it('uses operator label on flat projection (not unit code)', () => {
+    const items: ExpenseCalendarItem[] = [
+      {
+        entryType: 'actual',
+        sortDate: '2026-07-10',
+        id: 'actual:99',
+        rubroLabel: 'Maniobra',
+        conceptLabel: 'Pago a operador',
+        amount: '5500',
+        currency: 'MXN',
+        dateYmd: '2026-07-10',
+        statusLabel: 'Vencido',
+        expenseId: 99,
+        kind: 'operator_payment',
+        relatedUnitLabel: 'FRE-2012-98BL2L',
+        relatedOperatorLabel: 'Pedro López',
+      },
+    ];
+
+    const rows = buildDashboardUpcomingPayments(items, range);
+
+    expect(rows[0]?.displayLabel).toBe('Pago operador - Pedro López');
   });
 
   it('includes overdue unpaid ledger payments before today', () => {

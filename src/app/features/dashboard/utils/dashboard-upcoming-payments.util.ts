@@ -165,6 +165,10 @@ function expenseFromCalendarItem(item: ExpenseCalendarItem): Expense | null {
   };
 }
 
+function isOperatorPaymentKind(kind: string): boolean {
+  return kind === 'operator_payment' || kind === 'operator_commission';
+}
+
 function buildLabelFromExpense(expense: {
   kind: string;
   description?: string;
@@ -173,8 +177,14 @@ function buildLabelFromExpense(expense: {
   relatedOperatorLabel?: string;
   fleetRelationLabel?: string;
 }): string {
-  const subject =
+  const operatorSubject =
     expense.relatedOperatorLabel?.trim() ||
+    (isOperatorPaymentKind(expense.kind)
+      ? expense.fleetRelationLabel?.trim()
+      : undefined) ||
+    '';
+  const subject =
+    operatorSubject ||
     expense.relatedUnitLabel?.trim() ||
     expense.relatedEquipmentLabel?.trim() ||
     expense.fleetRelationLabel?.trim() ||
@@ -197,7 +207,7 @@ function buildLabelFromExpense(expense: {
     }
     case 'operator_payment':
     case 'operator_commission':
-      prefix = 'Pago';
+      prefix = 'Pago operador';
       break;
     default:
       prefix = 'Pago';
