@@ -56,6 +56,7 @@ import type {
   ClientPaymentHistoryRow,
   ClientUpcomingPaymentRow,
 } from '@features/clients/utils/client-balance-summary';
+import { formatPaymentHistoryManeuverTooltip } from '@features/clients/utils/client-payment-history-maneuver-tooltip.util';
 import { groupClientPaymentHistoryByTrip } from '@features/clients/utils/client-payment-history-group.util';
 import {
   TRIP_MANEUVER_PAYMENT_METHOD_OPTIONS,
@@ -850,6 +851,16 @@ export class ClientsDetailDrawerFacade {
 
   groupPaymentHistory(rows: readonly ClientPaymentHistoryRow[]) {
     return groupClientPaymentHistoryByTrip(rows);
+  }
+
+  paymentHistoryManeuverTooltip(
+    group: ReturnType<typeof groupClientPaymentHistoryByTrip>[number],
+  ): string {
+    const row = group.entries[0];
+    if (!row) {
+      return '';
+    }
+    return formatPaymentHistoryManeuverTooltip(row);
   }
 
   paymentHistoryKindLabel(row: ClientPaymentHistoryRow): string {

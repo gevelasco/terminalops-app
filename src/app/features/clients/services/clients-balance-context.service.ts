@@ -1,13 +1,19 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { catchError, finalize, of, Subscription } from 'rxjs';
+import { catchError, finalize, forkJoin, map, of, Subscription, switchMap } from 'rxjs';
 import {
   ClientsService,
   type ClientBalanceOverviewItem,
 } from '@core/services/api/clients';
+import { TripsService } from '@core/services/api/trips';
 import {
   emptyClientBalanceSummary,
   type ClientBalanceSummary,
 } from '@features/clients/utils/client-balance-summary';
+import {
+  clientBalanceTripIdsNeedingTripDetails,
+  enrichClientBalancePaymentHistoryDestinations,
+  type PaymentHistoryTripDetails,
+} from '@features/clients/utils/enrich-client-payment-history-destinations.util';
 
 /**
  * Overview de cartera (tab Clientes) y balance por id (drawer).
@@ -17,6 +23,7 @@ import {
 export class ClientsBalanceContextService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly clientsApi = inject(ClientsService);
+  private readonly tripsApi = inject(TripsService);
 
   private overviewLoadStarted = false;
   private clientBalanceSub: Subscription | null = null;
@@ -103,6 +110,7 @@ export class ClientsBalanceContextService {
     this.clientBalanceSub = this.clientsApi
       .getClientBalance(id, periodFrom, periodTo)
       .pipe(
+        switchMap((summary) => this.enrichBalancePaymentDestinations(summary)),
         catchError(() => of(emptyClientBalanceSummary())),
         finalize(() => {
           if (!this.disposed) {
@@ -116,6 +124,29 @@ export class ClientsBalanceContextService {
         }
         this._clientBalance.set(summary);
       });
+  }
+
+  private enrichBalancePaymentDestinations(summary: ClientBalanceSummary) {
+    const tripIds = clientBalanceTripIdsNeedingTripDetails(summary);
+    if (tripIds.length === 0) {
+      return of(summary);
+    }
+    return forkJoin(
+      tripIds.map((tripId) =>
+        this.tripsApi.getTripById(tripId).pipe(catchError(() => of(undefined))),
+      ),
+    ).pipe(
+      map((trips) => {
+        const tripsById = new Map<string, PaymentHistoryTripDetails>();
+        for (const trip of trips) {
+          if (!trip?.id) {
+            continue;
+          }
+          tripsById.set(String(trip.id).trim(), trip);
+        }
+        return enrichClientBalancePaymentHistoryDestinations(summary, tripsById);
+      }),
+    );
   }
 
   invalidateBalances(): void {

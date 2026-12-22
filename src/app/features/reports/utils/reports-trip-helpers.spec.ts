@@ -1,5 +1,7 @@
 import type { Expense, Trip } from '@shared/models/logistics.models';
 import {
+  isTripClientCollected,
+  tripCollectedAmount,
   tripDirectCost,
   tripResolvedDirectCost,
 } from './reports-trip-helpers';
@@ -27,6 +29,33 @@ function expense(overrides: Partial<Expense> = {}): Expense {
     ...overrides,
   } as Expense;
 }
+
+describe('tripCollectedAmount / isTripClientCollected', () => {
+  it('does not recurse when cobro pendiente sin abonos ni fecha de cobro', () => {
+    const row = trip({
+      status: 'completed',
+      hasClientBilling: true,
+      clientCharge: '10000',
+      clientCollectedAt: null,
+      clientCollectedAmount: undefined,
+    });
+
+    expect(tripCollectedAmount(row)).toBe(0);
+    expect(isTripClientCollected(row)).toBe(false);
+  });
+
+  it('treats full cobro when clientCollectedAt está presente', () => {
+    const row = trip({
+      status: 'completed',
+      hasClientBilling: true,
+      clientCharge: '10000',
+      clientCollectedAt: '2026-06-10T12:00:00.000Z',
+    });
+
+    expect(tripCollectedAmount(row)).toBe(10000);
+    expect(isTripClientCollected(row)).toBe(true);
+  });
+});
 
 describe('tripResolvedDirectCost', () => {
   it('uses programmed trip fields when ledger has no auto expenses', () => {

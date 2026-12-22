@@ -6,7 +6,7 @@ import {
   inject,
   output,
 } from '@angular/core';
-import { COMMERCIAL_HANDSHAKE_ICON_SRC } from '@shared/constants/commercial-handshake-icon';
+import { COMMERCIAL_HANDSHAKE_ICON_MASK } from '@shared/constants/commercial-handshake-icon';
 import { ToButtonComponent } from '@shared/ui/to-button/to-button.component';
 import { ToConfirmDialogComponent } from '@shared/ui/to-confirm-dialog/to-confirm-dialog.component';
 import { ToIconComponent } from '@shared/ui/to-icon/to-icon.component';
@@ -44,7 +44,7 @@ import { ClientsDetailDetailsTabComponent } from './tabs/clients-detail-details-
 })
 export class ClientsDetailDrawerComponent {
   protected readonly vm = inject(ClientsDetailDrawerFacade);
-  protected readonly commercialHandshakeIconSrc = COMMERCIAL_HANDSHAKE_ICON_SRC;
+  protected readonly commercialHandshakeIconMask = COMMERCIAL_HANDSHAKE_ICON_MASK;
 
   readonly dismiss = output<void>();
 

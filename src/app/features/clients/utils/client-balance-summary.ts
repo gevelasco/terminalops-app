@@ -36,6 +36,14 @@ export interface ClientPaymentHistoryRow {
   amount: number;
   delayDays: number;
   paymentKind?: 'installment' | 'settlement';
+  destinationLocality?: string;
+  destinationCityMunicipality?: string;
+  originLocality?: string;
+  originCityMunicipality?: string;
+  departureAt?: string | null;
+  plannedDepartureAt?: string;
+  operationType?: string;
+  operationConfigurationName?: string | null;
 }
 
 export interface ClientBalanceSummary {

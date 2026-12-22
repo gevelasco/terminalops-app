@@ -136,7 +136,7 @@
                       @if (vm.canConfirmClientCollection(row.tripId)) {
                         <div class="clients-balance-pay-table__actions">
                           <span
-                            class="clients-balance-pay-table__action-tooltip"
+                            class="to-data-tooltip to-data-tooltip--above-end"
                             [attr.data-tooltip]="
                               'Registrar abono en ' + row.maneuverCode
                             "
@@ -160,7 +160,7 @@
                             </button>
                           </span>
                           <span
-                            class="clients-balance-pay-table__action-tooltip"
+                            class="to-data-tooltip to-data-tooltip--above-end"
                             [attr.data-tooltip]="
                               'Liquidar saldo de ' + row.maneuverCode
                             "
@@ -236,7 +236,7 @@
         </p>
       } @else {
           <table
-            class="clients-contact-table clients-balance-pay-table"
+            class="clients-contact-table clients-balance-pay-table clients-balance-pay-table--history"
             aria-label="Historial de cobros"
           >
             <thead>
@@ -269,11 +269,15 @@
                         class="fleet-unit-detail__mono"
                         [attr.rowspan]="group.entries.length"
                       >
-                        {{ group.maneuverCode }}
-                        @if (group.entries.length > 1) {
-                          <span class="clients-balance-pay-table__cobro-count"
-                            >{{ group.entries.length }} cobros</span
+                        @if (vm.paymentHistoryManeuverTooltip(group); as tip) {
+                          <span
+                            class="to-data-tooltip to-data-tooltip--above-start to-data-tooltip--multiline clients-balance-pay-table__maneuver-tooltip"
+                            [attr.data-tooltip]="tip"
+                            tabindex="0"
+                            >{{ group.maneuverCode }}</span
                           >
+                        } @else {
+                          {{ group.maneuverCode }}
                         }
                       </td>
                       <td [attr.rowspan]="group.entries.length">
@@ -282,7 +286,7 @@
                     }
                     <td>{{ row.collectedLabel }}</td>
                     <td class="clients-balance-pay-table__amount">
-                      <span class="clients-balance-pay-table__amount-line">
+                      <span class="clients-balance-pay-table__amount-row">
                         <span class="clients-balance-pay-table__amount-main">{{
                           vm.balanceMoney(row.amount)
                         }}</span>
@@ -296,7 +300,7 @@
                       <td class="clients-balance-pay-table__action-cell">
                         @if (vm.canRevertPaymentRow(row)) {
                           <span
-                            class="clients-balance-pay-table__action-tooltip"
+                            class="to-data-tooltip to-data-tooltip--above-end"
                             [attr.data-tooltip]="
                               'Revertir cobro de ' + group.maneuverCode
                             "

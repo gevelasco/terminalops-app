@@ -38,7 +38,7 @@ import { ClientDeliveryRouteStatusComponent } from '@features/clients/components
 import { ClientsFeatureService } from '@features/clients/services/clients.service';
 import { DestinationRatesFeatureService } from '@features/clients/services/destination-rates.service';
 import { OperationalCentersFeatureService } from '@features/clients/services/operational-centers.service';
-import { COMMERCIAL_HANDSHAKE_ICON_SRC } from '@shared/constants/commercial-handshake-icon';
+import { COMMERCIAL_HANDSHAKE_ICON_MASK } from '@shared/constants/commercial-handshake-icon';
 import { CLIENT_YES_NO_OPTIONS } from '@shared/catalogs/client-form-options';
 import { TRIP_MANEUVER_PAYMENT_METHOD_OPTIONS } from '@shared/catalogs/trip-client-payment-options';
 import type {
@@ -84,7 +84,7 @@ import { ToSelectOption } from '@shared/ui/to-select/to-select.component';
   ],
 })
 export class ClientsNewDrawerComponent {
-  protected readonly commercialHandshakeIconSrc = COMMERCIAL_HANDSHAKE_ICON_SRC;
+  protected readonly commercialHandshakeIconMask = COMMERCIAL_HANDSHAKE_ICON_MASK;
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly clientsFeature = inject(ClientsFeatureService);

@@ -321,7 +321,7 @@ export interface Operator {
   name: string;
   /** Apodo operativo (coordinación / listados). */
   alias?: string;
-  /** Foto del operador (`data:image/...`). Solo en detalle; la lista usa `hasPhoto`. */
+  /** Foto del operador (`data:image/...` comprimida). Lista la incluye cuando `hasPhoto`. */
   photoDataUrl?: string;
   /** Indica si existe foto sin transferir el data URL (listados). */
   hasPhoto?: boolean;

@@ -44,4 +44,5 @@ describe('groupClientPaymentHistoryByTrip', () => {
     expect(groups[0]?.entries.length).toBe(2);
     expect(groups[1]?.entries.length).toBe(1);
   });
+
 });

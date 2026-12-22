@@ -1,3 +1,5 @@
+@use '../../../../shared/styles/module-access-icon.scss';
+
 /* Alineado con bloque «mantenimiento» del detalle de unidad (solo estilos usados aquí). */
 .fleet-unit-detail__maint-history-block {
   margin-top: 0.15rem;
@@ -141,11 +143,9 @@
 }
 
 .clients-new-drawer__title-handshake {
-  flex-shrink: 0;
-  display: block;
   width: 22px;
   height: 22px;
-  object-fit: contain;
+  color: var(--to-color-primary);
 }
 
 .clients-new-drawer__panel {

@@ -47,6 +47,119 @@
   table-layout: fixed;
 }
 
+/* Historial de cobros: filas más bajas que la tabla de por cobrar. */
+.clients-balance-pay-table--history {
+  overflow: visible;
+
+  th,
+  td {
+    padding: 0.2rem 0.35rem 0.2rem 0;
+    line-height: 1.25;
+    vertical-align: middle;
+    overflow: visible;
+  }
+
+  th {
+    padding-bottom: 0.35rem;
+    font-size: 0.625rem;
+  }
+
+  td {
+    font-size: 0.75rem;
+  }
+
+  /* Evita que Monto invada Demora (table-layout: fixed sin anchos). */
+  th:nth-child(1),
+  td:nth-child(1) {
+    width: 17%;
+  }
+
+  td.fleet-unit-detail__mono {
+    white-space: nowrap;
+  }
+
+  th:nth-child(2),
+  td:nth-child(2) {
+    width: 14%;
+  }
+
+  th:nth-child(3),
+  td:nth-child(3) {
+    width: 15%;
+  }
+
+  th:nth-child(4),
+  td:nth-child(4) {
+    width: 21%;
+    overflow: hidden;
+  }
+
+  th:nth-child(5),
+  td:nth-child(5) {
+    width: 14%;
+    white-space: nowrap;
+  }
+
+  th:nth-child(6),
+  td:nth-child(6) {
+    width: 12%;
+  }
+
+  .clients-balance-pay-table__amount {
+    line-height: 1.2;
+    overflow: hidden;
+    vertical-align: middle;
+  }
+
+  /* Monto arriba, badge abajo — sin desborde horizontal a Demora. */
+  .clients-balance-pay-table__amount-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    max-width: 100%;
+  }
+
+  .clients-balance-pay-table__amount-main {
+    flex: 0 0 auto;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .clients-balance-pay-kind-badge {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0;
+    padding: 0 0.22rem;
+    border-radius: 3px;
+    font-size: 0.5rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-transform: none;
+    max-width: 100%;
+  }
+
+  .clients-balance-pay-table__revert {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.3rem;
+  }
+
+  .clients-balance-pay-table__revert-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .clients-balance-pay-table__action-head,
+  .clients-balance-pay-table__action-cell {
+    width: 4.5rem;
+    max-width: 4.5rem;
+  }
+}
+
 .clients-balance-pay-table--upcoming th:nth-child(1),
 .clients-balance-pay-table--upcoming td:nth-child(1) {
   width: 23%;
@@ -86,66 +199,13 @@
   vertical-align: middle;
 }
 
-.clients-balance-pay-table__action-tooltip {
-  position: relative;
-  display: inline-flex;
-  overflow: visible;
-}
-
-.clients-balance-pay-table__action-tooltip::after,
-.clients-balance-pay-table__action-tooltip::before {
-  opacity: 0;
-  transition:
-    opacity 120ms ease,
-    transform 120ms ease;
-  pointer-events: none;
-}
-
-.clients-balance-pay-table__action-tooltip::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  bottom: calc(100% + 0.45rem);
-  left: 50%;
-  z-index: 12;
-  width: max-content;
-  max-width: min(16rem, 80vw);
-  padding: 0.35rem 0.55rem;
-  border-radius: var(--to-radius-md);
-  background: color-mix(in srgb, var(--to-color-surface) 96%, black);
-  border: 1px solid var(--to-color-border);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
-  color: var(--to-color-text);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  transform: translate(-50%, 2px);
-}
-
-.clients-balance-pay-table__action-tooltip::before {
-  content: '';
-  position: absolute;
-  bottom: calc(100% + 0.12rem);
-  left: 50%;
-  width: 8px;
-  height: 8px;
-  z-index: 13;
-  background: color-mix(in srgb, var(--to-color-surface) 96%, black);
-  border-right: 1px solid var(--to-color-border);
-  border-bottom: 1px solid var(--to-color-border);
-  transform: translateX(-50%) rotate(45deg) translateY(2px);
-}
-
-.clients-balance-pay-table__action-tooltip:hover::after,
-.clients-balance-pay-table__action-tooltip:focus-within::after {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-.clients-balance-pay-table__action-tooltip:hover::before,
-.clients-balance-pay-table__action-tooltip:focus-within::before {
-  opacity: 1;
-  transform: translateX(-50%) rotate(45deg) translateY(0);
+.clients-balance-pay-table__maneuver-tooltip {
+  cursor: help;
+  font-weight: var(--to-weight-semibold, 600);
+  text-decoration: underline dotted
+    color-mix(in srgb, var(--to-color-primary) 35%, var(--to-color-text-muted));
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
 }
 
 .clients-balance-highlight__dd {
@@ -188,17 +248,9 @@
 
 .clients-balance-pay-table__amount-line {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.4rem;
-}
-
-.clients-balance-pay-table__cobro-count {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 0.7rem;
-  font-weight: 500;
-  color: var(--to-color-text-muted);
 }
 
 .clients-balance-pay-kind-badge {
@@ -310,3 +362,4 @@
   margin-top: 0.875rem;
   margin-bottom: 1.25rem;
 }
+

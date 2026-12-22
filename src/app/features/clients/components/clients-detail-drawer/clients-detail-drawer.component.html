@@ -13,14 +13,11 @@
       id="clients-detail-title"
       class="to-side-drawer__title fleet-unit-detail__title"
     >
-      <img
-        class="to-side-drawer__title-icon clients-detail-drawer__title-handshake"
-        [src]="commercialHandshakeIconSrc"
-        alt=""
-        width="22"
-        height="22"
+      <span
+        class="to-side-drawer__title-icon commercial-handshake-icon clients-detail-drawer__title-handshake"
+        [style.--commercial-handshake-icon-mask]="commercialHandshakeIconMask"
         aria-hidden="true"
-      />
+      ></span>
       {{ vm.client().name }}
     </h2>
     <to-status-pill

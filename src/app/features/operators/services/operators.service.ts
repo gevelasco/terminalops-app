@@ -22,7 +22,7 @@ import { sortOperatorsByOperationalStatus } from '@shared/utils/operator-operati
  * GET /companies/{companyId}/operators — una vez al entrar; refresh solo tras mutaciones explícitas.
  * Alcance: ruta `/operators`.
  *
- * La lista omite `photoDataUrl`; al seleccionar se hidrata el detalle (foto incluida).
+ * La lista trae foto comprimida cuando existe; al seleccionar se hidrata el expediente completo.
  */
 @Injectable()
 export class OperatorsFeatureService {
@@ -219,7 +219,7 @@ export class OperatorsFeatureService {
   }
 
   /**
-   * Lista no trae `photoDataUrl`; el drawer necesita el GET por id.
+   * El drawer necesita el GET por id para contacto, seguros y documentos.
    * Conserva métricas de lista (activeService, lastManeuver, pagos, etc.) si el
    * detalle no las incluye — el GET por id no ejecuta applyListMetrics.
    */

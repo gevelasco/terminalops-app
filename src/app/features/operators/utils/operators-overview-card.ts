@@ -1,7 +1,10 @@
 import { operatorOperationalStatusLabel } from '@shared/catalogs/operator-form-options';
 import { companyTenureMonthsDaysLabelEs } from '@features/operators/utils/operator-company-tenure';
 import { operatorDaysWithoutManeuver } from '@features/operators/utils/operator-days-without-maneuver';
-import { operatorPhotoInitials } from '@features/operators/utils/operator-photo';
+import {
+  operatorHasPhoto,
+  operatorPhotoInitials,
+} from '@features/operators/utils/operator-photo';
 import type {
   Operator,
   OperatorLastManeuver,
@@ -132,8 +135,9 @@ export function buildOperatorsOverviewCard(operator: Operator): OperatorsOvervie
     status,
     statusLabel: operatorOperationalStatusLabel(status),
     statusPillClass: operatorOperationalPillClass(status),
-    // Las cards siempre muestran iniciales; la foto solo vive en el drawer.
-    photoUrl: null,
+    photoUrl: operatorHasPhoto(operator.photoDataUrl, operator.hasPhoto)
+      ? operator.photoDataUrl?.trim() ?? null
+      : null,
     photoInitials: operatorPhotoInitials(operator.name),
     maneuverPanelLabel: onActiveService ? 'En servicio ahora' : 'Última maniobra',
     lastManeuverCode: maneuverCode,

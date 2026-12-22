@@ -11,14 +11,11 @@
   (formSubmit)="submit()"
 >
   <h2 toSideDrawerHeader id="clients-new-drawer-title" class="to-side-drawer__title">
-    <img
-      class="to-side-drawer__title-icon clients-new-drawer__title-handshake"
-      [src]="commercialHandshakeIconSrc"
-      alt=""
-      width="22"
-      height="22"
+    <span
+      class="to-side-drawer__title-icon commercial-handshake-icon clients-new-drawer__title-handshake"
+      [style.--commercial-handshake-icon-mask]="commercialHandshakeIconMask"
       aria-hidden="true"
-    />
+    ></span>
     Nuevo cliente
     <span
       class="clients-new-drawer__privacy-hint"

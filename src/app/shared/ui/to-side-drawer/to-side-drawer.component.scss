@@ -20,6 +20,10 @@
   }
 }
 
+.to-side-drawer__panel.clients-detail-drawer__panel {
+  overflow: visible;
+}
+
 /* Allow callers to opt-out of panel clipping (e.g. header tooltips). */
 .to-side-drawer__panel.clients-new-drawer__panel {
   overflow: visible;

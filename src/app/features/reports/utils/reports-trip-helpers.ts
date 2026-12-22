@@ -45,15 +45,25 @@ export function isTripBillableForReporting(t: Trip): boolean {
   return false;
 }
 
+function tripClientCollectionConfirmedAt(t: Trip): string | null {
+  const at = t.clientCollectedAt;
+  const trimmed = typeof at === 'string' ? at.trim() : '';
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export function tripCollectedAmount(t: Trip): number {
   if (!isTripBillableForReporting(t)) {
     return 0;
   }
+  const charge = tripRevenue(t);
   const fromApi = t.clientCollectedAmount;
   if (typeof fromApi === 'number' && Number.isFinite(fromApi) && fromApi > 0) {
-    return Math.min(tripRevenue(t), fromApi);
+    return Math.min(charge, fromApi);
   }
-  return isTripClientCollected(t) ? tripRevenue(t) : 0;
+  if (tripClientCollectionConfirmedAt(t)) {
+    return charge;
+  }
+  return 0;
 }
 
 export function isTripClientCollected(t: Trip): boolean {

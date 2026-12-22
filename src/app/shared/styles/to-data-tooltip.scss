@@ -1,0 +1,148 @@
+/**
+ * Tooltip CSS con `data-tooltip` (pseudo-elementos).
+ * Usar placement que evite bordes: `--above-start` en columnas izquierdas,
+ * `--above-end` en acciones a la derecha, `--above-center` si hay espacio.
+ */
+.to-data-tooltip {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  overflow: visible;
+  vertical-align: middle;
+}
+
+.to-data-tooltip::after,
+.to-data-tooltip::before {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease;
+}
+
+.to-data-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  z-index: 200;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 1.25rem));
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--to-radius-md, 0.25rem);
+  font-family: var(--to-font-sans, inherit);
+  font-size: var(--to-text-xs, 0.75rem);
+  font-weight: var(--to-weight-semibold, 600);
+  line-height: 1.3;
+  letter-spacing: var(--to-tracking-normal, -0.01em);
+  white-space: nowrap;
+  text-align: left;
+  color: var(--to-tooltip-fg, var(--to-color-text));
+  background: var(--to-tooltip-bg, var(--to-color-surface));
+  border: 1px solid var(--to-tooltip-border, var(--to-color-border));
+  box-shadow: var(--to-tooltip-shadow);
+  -webkit-font-smoothing: antialiased;
+}
+
+.to-data-tooltip::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 0.14rem);
+  width: 8px;
+  height: 8px;
+  z-index: 201;
+  background: var(--to-tooltip-bg, var(--to-color-surface));
+  border-right: 1px solid var(--to-tooltip-border, var(--to-color-border));
+  border-bottom: 1px solid var(--to-tooltip-border, var(--to-color-border));
+  transform: rotate(45deg) translateY(3px);
+}
+
+.to-data-tooltip--above-start::after {
+  left: 0;
+  right: auto;
+  transform: translateY(3px);
+}
+
+.to-data-tooltip--above-start::before {
+  left: 0.75rem;
+  right: auto;
+  transform: rotate(45deg) translateY(3px);
+}
+
+.to-data-tooltip--above-center::after {
+  left: 50%;
+  right: auto;
+  transform: translate(-50%, 3px);
+}
+
+.to-data-tooltip--above-center::before {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%) rotate(45deg) translateY(3px);
+}
+
+.to-data-tooltip--above-end::after {
+  left: auto;
+  right: 0;
+  transform: translateY(3px);
+}
+
+.to-data-tooltip--above-end::before {
+  left: auto;
+  right: 0.75rem;
+  transform: rotate(45deg) translateY(3px);
+}
+
+/* Varias líneas (maniobra, hints largos). */
+.to-data-tooltip--multiline::after {
+  white-space: pre-line;
+  min-width: min(12rem, calc(100vw - 2rem));
+  padding: 0.4rem 0.55rem;
+  font-size: var(--to-text-xs, 0.75rem);
+  font-weight: var(--to-weight-medium, 500);
+  line-height: 1.35;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.to-data-tooltip:hover,
+.to-data-tooltip:focus-within {
+  z-index: 40;
+}
+
+.to-data-tooltip:hover::after,
+.to-data-tooltip:focus-within::after,
+.to-data-tooltip:hover::before,
+.to-data-tooltip:focus-within::before {
+  opacity: 1;
+}
+
+.to-data-tooltip--above-start:hover::after,
+.to-data-tooltip--above-start:focus-within::after {
+  transform: translateY(0);
+}
+
+.to-data-tooltip--above-start:hover::before,
+.to-data-tooltip--above-start:focus-within::before {
+  transform: rotate(45deg) translateY(0);
+}
+
+.to-data-tooltip--above-center:hover::after,
+.to-data-tooltip--above-center:focus-within::after {
+  transform: translate(-50%, 0);
+}
+
+.to-data-tooltip--above-center:hover::before,
+.to-data-tooltip--above-center:focus-within::before {
+  transform: translateX(-50%) rotate(45deg) translateY(0);
+}
+
+.to-data-tooltip--above-end:hover::after,
+.to-data-tooltip--above-end:focus-within::after {
+  transform: translateY(0);
+}
+
+.to-data-tooltip--above-end:hover::before,
+.to-data-tooltip--above-end:focus-within::before {
+  transform: rotate(45deg) translateY(0);
+}
