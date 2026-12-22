@@ -1,0 +1,61 @@
+<div class="dashboard-fleet-activity-heatmap">
+  <div class="dashboard-fleet-activity-heatmap__legend" aria-hidden="true">
+    <span class="dashboard-fleet-activity-heatmap__legend-item">
+      <span class="dashboard-fleet-activity-heatmap__swatch"></span>
+      Días con flota en maniobra
+    </span>
+    <span class="dashboard-fleet-activity-heatmap__legend-hint">menos → más unidades en ruta</span>
+  </div>
+
+  <div class="dashboard-fleet-activity-calendar" role="grid" [attr.aria-label]="model().title">
+    <div class="dashboard-fleet-activity-calendar__head" role="row">
+      @for (label of model().weekdayLabels; track label) {
+        <span class="dashboard-fleet-activity-calendar__weekday" role="columnheader">{{
+          label
+        }}</span>
+      }
+    </div>
+    @for (week of model().weeks; track week.days[0].ymd) {
+      <div class="dashboard-fleet-activity-calendar__week" role="row">
+        @for (cell of week.days; track cell.ymd) {
+          @let activityCell = calendarCell(cell.ymd, cell.day, cell.inMonth);
+          @if (activityCell.inMonth) {
+            <button
+              type="button"
+              [class]="cellClasses(activityCell)"
+              [style]="cellStyle(activityCell)"
+              role="gridcell"
+              [disabled]="!activityCell.inRange"
+              (mouseenter)="showTooltip($event, activityCell)"
+              (mouseleave)="hideTooltip()"
+            >
+              <span class="dashboard-fleet-activity-cell__day">{{ activityCell.day }}</span>
+            </button>
+          } @else {
+            <span
+              class="dashboard-fleet-activity-cell dashboard-fleet-activity-cell--pad"
+              aria-hidden="true"
+            ></span>
+          }
+        }
+      </div>
+    }
+  </div>
+
+  @if (!model().hasActivity) {
+    <p class="dashboard-fleet-activity-heatmap__empty">Sin días con flota en maniobra en el mes.</p>
+  }
+
+  @if (tooltip(); as tip) {
+    <div
+      class="dashboard-fleet-activity-tooltip"
+      [style.left.px]="tip.x"
+      [style.top.px]="tip.y"
+      role="tooltip"
+    >
+      @for (line of tip.text.split('\n'); track $index) {
+        <span class="dashboard-fleet-activity-tooltip__line">{{ line }}</span>
+      }
+    </div>
+  }
+</div>

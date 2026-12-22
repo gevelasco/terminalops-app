@@ -288,7 +288,12 @@
 }
 
 .dashboard-panel--recent {
-  grid-column: 1 / 7;
+  grid-column: 1 / 5;
+  grid-row: 2;
+}
+
+.dashboard-panel--fleet-activity {
+  grid-column: 5 / 10;
   grid-row: 2;
 }
 
@@ -299,12 +304,27 @@
 }
 
 .dashboard-panel--mix {
-  grid-column: 7 / 13;
+  grid-column: 10 / 13;
   grid-row: 2;
+}
+
+.dashboard-body--with-transactions .dashboard-panel--recent {
+  grid-column: 1 / 4;
+}
+
+.dashboard-body--with-transactions .dashboard-panel--fleet-activity {
+  grid-column: 4 / 7;
 }
 
 .dashboard-body--with-transactions .dashboard-panel--mix {
   grid-column: 10 / 13;
+}
+
+.dashboard-panel__chart--fleet-activity {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .dashboard-panel--transactions {
@@ -609,6 +629,11 @@
     color: var(--to-color-danger, #c0392b);
     font-weight: 600;
   }
+
+  &--upcoming {
+    color: var(--to-color-warning, #d97706);
+    font-weight: 600;
+  }
 }
 
 .dashboard-recent-table-wrap {
@@ -655,10 +680,31 @@
   vertical-align: middle;
   color: var(--to-color-text);
   border-bottom: 1px solid color-mix(in srgb, var(--to-color-border) 55%, transparent);
+}
+
+.dashboard-recent-table__col-status {
   white-space: nowrap;
+  vertical-align: middle;
+  padding-right: 0.35rem;
+}
+
+.dashboard-recent-table__col-eta {
+  white-space: nowrap;
+  vertical-align: middle;
+  padding-left: 0.35rem;
+}
+
+.dashboard-recent-table__col-destination {
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 0;
+  white-space: nowrap;
+  vertical-align: middle;
+  min-width: 0;
+}
+
+.dashboard-recent-table__col-status .to-table-pill {
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .dashboard-recent-table tbody tr:last-child td {
@@ -691,6 +737,7 @@
   .dashboard-panel--destinations,
   .dashboard-panel--upcoming,
   .dashboard-panel--recent,
+  .dashboard-panel--fleet-activity,
   .dashboard-panel--transactions,
   .dashboard-panel--mix {
     grid-column: 1;

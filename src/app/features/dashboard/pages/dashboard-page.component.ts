@@ -56,6 +56,10 @@ import { ToInputComponent } from '@shared/ui/to-input/to-input.component';
 import { ToKpiCardComponent } from '@shared/ui/to-kpi-card/to-kpi-card.component';
 import { ToPageHeaderComponent } from '@shared/ui/to-page-header/to-page-header.component';
 import { ToModuleSkeletonComponent } from '@shared/ui/to-module-skeleton/to-module-skeleton.component';
+import { DashboardFleetActivityHeatmapComponent } from '@features/dashboard/components/dashboard-fleet-activity-heatmap/dashboard-fleet-activity-heatmap.component';
+import { formatDashboardRecentTripEtaLabel } from '@features/dashboard/utils/dashboard-recent-trip-eta.util';
+import { formatTripDestinationShortBadge } from '@features/trips/utils/trip-destination-short-badge.util';
+import type { DashboardRecentTrip } from '@shared/models/api/api-dashboard-insights.model';
 
 function pluralEs(count: number, singular: string, plural: string): string {
   return count === 1 ? singular : plural;
@@ -81,6 +85,7 @@ function formatDeltaPercent(value: number | null | undefined): string {
     ToModuleSkeletonComponent,
     ToIconComponent,
     ToInputComponent,
+    DashboardFleetActivityHeatmapComponent,
   ],
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.scss',
@@ -259,6 +264,10 @@ export class DashboardPageComponent {
   });
 
   readonly recentTrips = computed(() => this.insights()?.recentTrips ?? []);
+
+  readonly operationalTodayYmd = computed(
+    () => this.summary()?.operationalDate?.trim() || operationalTodayYmd(),
+  );
 
   readonly inTransitValue = computed(() => String(this.summary()?.tripsInTransit ?? 0));
 
@@ -445,6 +454,22 @@ export class DashboardPageComponent {
 
   tripStatusLabel(status: string, falseManeuver: boolean): string {
     return maneuverStatusPillLabel(status as TripStatus, { falseManeuver });
+  }
+
+  recentTripDestinationLabel(trip: DashboardRecentTrip): string {
+    const short = formatTripDestinationShortBadge(trip);
+    if (short) {
+      return short;
+    }
+    const legacy = trip.destination?.trim();
+    return legacy || '—';
+  }
+
+  recentTripEtaLabel(trip: DashboardRecentTrip): string {
+    return formatDashboardRecentTripEtaLabel(
+      trip.plannedDepartureAt,
+      trip.plannedCompletionAt,
+    );
   }
 
   tripChargeLabel(charge: string | null): string {

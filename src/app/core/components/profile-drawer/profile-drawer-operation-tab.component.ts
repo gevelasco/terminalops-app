@@ -57,6 +57,10 @@ import {
   type PlaceSuggestion,
 } from '@shared/services/photon-place-search.service';
 import { haversineKm } from '@shared/services/lat-lon';
+import {
+  MAP_PREVIEW_TILE_ZOOM,
+  buildMapPreviewTileStrip,
+} from '@shared/utils/map-preview-tiles.util';
 import { installAutocompleteOutsideDismiss } from '@shared/ui/autocomplete-outside-dismiss';
 import { ToIconComponent } from '@shared/ui/to-icon/to-icon.component';
 import { ToInputComponent } from '@shared/ui/to-input/to-input.component';
@@ -92,29 +96,6 @@ function uniqueCpCandidatesFromPlace(place: PlaceSuggestion): string[] {
     extractMxPostalCodeFromAddressText(place.label),
   ].filter((cp) => cp.length === 5);
   return [...new Set(list)];
-}
-
-function latLonToTileFloat(lat: number, lon: number, zoom: number): {
-  x: number;
-  y: number;
-  fx: number;
-  fy: number;
-} {
-  const n = 2 ** zoom;
-  const x = ((lon + 180) / 360) * n;
-  const latRad = (lat * Math.PI) / 180;
-  const y =
-    ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
-  return {
-    x: Math.floor(x),
-    y: Math.floor(y),
-    fx: x - Math.floor(x),
-    fy: y - Math.floor(y),
-  };
-}
-
-function osmTileUrlForTile(zoom: number, x: number, y: number): string {
-  return `https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`;
 }
 
 @Component({
@@ -237,20 +218,13 @@ export class ProfileDrawerOperationTabComponent {
     return { lat, lon };
   });
 
-  /** Tira horizontal de 3 teselas OSM (ancho completo) + pin alineado a lat/lon. */
+  /** Tira horizontal de 3 teselas OSM + pin alineado a lat/lon. */
   readonly centerMapPreview = computed(() => {
     const coords = this.centerMapCoords();
     if (!coords) {
       return null;
     }
-    const zoom = 14;
-    const tile = latLonToTileFloat(coords.lat, coords.lon, zoom);
-    const tileUrls = [-1, 0, 1].map((dx) =>
-      osmTileUrlForTile(zoom, tile.x + dx, tile.y),
-    );
-    const pinLeftPercent = ((1 + tile.fx) / 3) * 100;
-    const pinTopPercent = tile.fy * 100;
-    return { tileUrls, pinLeftPercent, pinTopPercent };
+    return buildMapPreviewTileStrip(coords.lat, coords.lon, MAP_PREVIEW_TILE_ZOOM);
   });
 
   readonly centerMapExternalUrl = computed((): string | null => {
@@ -260,7 +234,8 @@ export class ProfileDrawerOperationTabComponent {
     }
     const lat = coords.lat.toFixed(6);
     const lon = coords.lon.toFixed(6);
-    return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=14/${lat}/${lon}`;
+    const z = MAP_PREVIEW_TILE_ZOOM;
+    return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=${z}/${lat}/${lon}`;
   });
 
   constructor() {

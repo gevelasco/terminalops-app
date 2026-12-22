@@ -200,6 +200,7 @@ describe('buildDashboardUpcomingPayments', () => {
 
     expect(rows.length).toBe(1);
     expect(rows[0]?.displayLabel).toBe('Seguro - T-101');
+    expect(rows[0]?.dueLabel).toBe('Próximo · 15 jul 2026');
   });
 
   it('excludes unpaid payments after end of month', () => {

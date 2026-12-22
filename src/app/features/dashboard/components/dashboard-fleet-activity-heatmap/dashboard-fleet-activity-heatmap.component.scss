@@ -1,0 +1,131 @@
+.dashboard-fleet-activity-heatmap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.dashboard-fleet-activity-heatmap__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--to-color-text-muted);
+}
+
+.dashboard-fleet-activity-heatmap__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.dashboard-fleet-activity-heatmap__legend-hint {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.dashboard-fleet-activity-heatmap__swatch {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 0.15rem;
+  background: linear-gradient(to right, var(--fleet-heat-base), var(--fleet-heat, var(--palette-primary)));
+}
+
+.dashboard-fleet-activity-heatmap__empty {
+  margin: 0;
+  font-size: 0.6875rem;
+  color: var(--to-color-text-muted);
+}
+
+.dashboard-fleet-activity-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.dashboard-fleet-activity-calendar__head,
+.dashboard-fleet-activity-calendar__week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.2rem;
+}
+
+.dashboard-fleet-activity-calendar__weekday {
+  text-align: center;
+  font-size: 0.5625rem;
+  font-weight: 600;
+  color: var(--to-color-text-muted);
+}
+
+.dashboard-fleet-activity-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.65rem;
+  border: 1px solid color-mix(in srgb, var(--to-color-border) 70%, transparent);
+  border-radius: 0.3rem;
+  background: color-mix(
+    in srgb,
+    var(--to-color-surface-elevated, var(--to-color-surface)) 88%,
+    transparent
+  );
+  padding: 0.1rem;
+  cursor: default;
+  font: inherit;
+  color: inherit;
+}
+
+.dashboard-fleet-activity-cell--pad {
+  min-height: 1.65rem;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.dashboard-fleet-activity-cell--future {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.dashboard-fleet-activity-cell--hot .dashboard-fleet-activity-cell__day {
+  color: inherit;
+}
+
+.dashboard-fleet-activity-cell:disabled {
+  cursor: default;
+}
+
+.dashboard-fleet-activity-cell__day {
+  font-size: 0.5625rem;
+  font-weight: 600;
+  color: var(--to-color-text-muted);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-fleet-activity-tooltip {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -100%);
+  max-width: min(14rem, 90vw);
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.35rem;
+  background: rgba(15, 23, 42, 0.94);
+  color: #fff;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+}
+
+.dashboard-fleet-activity-tooltip__line {
+  display: block;
+  font-size: 0.625rem;
+  line-height: 1.35;
+  white-space: pre-wrap;
+}

@@ -247,7 +247,7 @@ export function buildDashboardUpcomingPayments(
     const { icon } = paymentTypeMeta(expense.kind);
     const dueLabel = overdue
       ? `Vencido · ${formatDueLabel(dueYmd)}`
-      : formatDueLabel(dueYmd);
+      : `Próximo · ${formatDueLabel(dueYmd)}`;
     rows.push({
       id: item.id,
       source: expense.kind,

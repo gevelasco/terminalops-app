@@ -193,6 +193,7 @@
                 <span
                   class="dashboard-upcoming-list__date"
                   [class.dashboard-upcoming-list__date--overdue]="row.overdue"
+                  [class.dashboard-upcoming-list__date--upcoming]="!row.overdue"
                   >{{ row.dueLabel }}</span
                 >
               </li>
@@ -310,18 +311,25 @@
       <header class="dashboard-panel__head">
         <div>
           <h2 class="dashboard-panel__title">Maniobras recientes</h2>
+          <p class="dashboard-panel__subtitle">
+            Últimas 6 · salida o cierre en los últimos 30 días
+          </p>
         </div>
       </header>
       <div class="dashboard-recent-table-wrap">
         <table class="dashboard-recent-table">
+          <colgroup>
+            <col style="width: 7rem" />
+            <col />
+            <col style="width: 2.75rem" />
+          </colgroup>
           <thead>
             <tr>
-              <th scope="col">Estado</th>
-              <th scope="col">Operador</th>
-              <th scope="col">Destino</th>
-              @if (showFinancialInsights()) {
-                <th scope="col" class="dashboard-recent-table__num">Ingreso</th>
-              }
+              <th scope="col" class="dashboard-recent-table__col-status">Estado</th>
+              <th scope="col" class="dashboard-recent-table__col-destination">Destino</th>
+              <th scope="col" class="dashboard-recent-table__col-eta dashboard-recent-table__num">
+                ETA
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -334,7 +342,7 @@
                 (keydown.enter)="openTrip(trip.id)"
                 (keydown.space)="$event.preventDefault(); openTrip(trip.id)"
               >
-                <td>
+                <td class="dashboard-recent-table__col-status">
                   <span [class]="tripStatusClass(trip.status, trip.falseManeuver)">
                     <span class="to-table-pill__dot" aria-hidden="true"></span>
                     <span class="to-table-pill__label">
@@ -342,17 +350,16 @@
                     </span>
                   </span>
                 </td>
-                <td>{{ trip.operatorName }}</td>
-                <td>{{ trip.destination }}</td>
-                @if (showFinancialInsights()) {
-                  <td class="dashboard-recent-table__num">
-                    {{ tripChargeLabel(trip.clientCharge) }}
-                  </td>
-                }
+                <td class="dashboard-recent-table__col-destination">
+                  {{ recentTripDestinationLabel(trip) }}
+                </td>
+                <td class="dashboard-recent-table__col-eta dashboard-recent-table__num">
+                  {{ recentTripEtaLabel(trip) }}
+                </td>
               </tr>
             } @empty {
               <tr>
-                <td [attr.colspan]="showFinancialInsights() ? 4 : 3" class="dashboard-recent-table__empty">Sin maniobras recientes</td>
+                <td colspan="3" class="dashboard-recent-table__empty">Sin maniobras recientes</td>
               </tr>
             }
           </tbody>
@@ -360,11 +367,29 @@
       </div>
     </section>
 
+    <section class="dashboard-panel dashboard-panel--fleet-activity">
+      <header class="dashboard-panel__head">
+        <div>
+          <h2 class="dashboard-panel__title">Actividad de flota</h2>
+          <p class="dashboard-panel__subtitle">Salida a regreso en origen · mes en curso</p>
+        </div>
+      </header>
+      <div class="dashboard-panel__chart dashboard-panel__chart--fleet-activity">
+        <app-dashboard-fleet-activity-heatmap
+          [fleetMonthActivity]="insights()?.fleetMonthActivity ?? []"
+          [todayYmd]="operationalTodayYmd()"
+          [primaryColor]="chartShellColor()"
+        />
+      </div>
+    </section>
+
     <section class="dashboard-panel dashboard-panel--mix">
       <header class="dashboard-panel__head">
         <div>
           <h2 class="dashboard-panel__title">Configuración de maniobras</h2>
-          <p class="dashboard-panel__subtitle">Todas las maniobras en los últimos 30 días</p>
+          <p class="dashboard-panel__subtitle">
+            Maniobras ejecutadas · últimos 30 días
+          </p>
         </div>
       </header>
       <div class="dashboard-panel__chart">

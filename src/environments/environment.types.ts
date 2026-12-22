@@ -1,0 +1,1 @@
+export type MapPreviewBasemap = 'osm-standard' | 'carto-voyager';
