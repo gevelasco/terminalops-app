@@ -11,11 +11,7 @@
       <header class="fleet-overview__identity">
         <div class="fleet-overview__identity-top">
           <div class="fleet-overview__code-row">
-            @if (entry().panelMode === 'maneuver' && entry().trip; as trip) {
-              <span class="fleet-overview__code">{{ trip.maneuverCode }}</span>
-            } @else {
-              <span class="fleet-overview__code">{{ entry().unitName }}</span>
-            }
+            <span class="fleet-overview__code">{{ entry().unitName }}</span>
           </div>
           <span [class]="'fleet-overview__status-pill ' + entry().statusPill.className">
             <span class="to-table-pill__dot" aria-hidden="true"></span>
@@ -78,22 +74,22 @@
                   (keydown.enter)="onUnitHit($event)"
                   (keydown.space)="$event.preventDefault(); onUnitHit($event)"
                 >
-                  <div class="fleet-overview__tip fleet-overview__tip--unit">
-                    <p class="fleet-overview__tip-title">Unidad</p>
-                    <dl class="fleet-overview__tip-dl">
-                      <div class="fleet-overview__tip-row">
+                  <div class="fleet-overview__tip to-tooltip-floating to-tooltip-floating--below-center fleet-overview__tip--unit">
+                    <p class="to-tooltip-panel__title">Unidad</p>
+                    <dl class="to-tooltip-panel__dl">
+                      <div class="to-tooltip-panel__row">
                         <dt>Código</dt>
                         <dd>{{ entry().unitName }}</dd>
                       </div>
-                      <div class="fleet-overview__tip-row">
+                      <div class="to-tooltip-panel__row">
                         <dt>Placa</dt>
                         <dd>{{ entry().unitPlate.trim() || '—' }}</dd>
                       </div>
-                      <div class="fleet-overview__tip-row">
+                      <div class="to-tooltip-panel__row">
                         <dt>Alias</dt>
                         <dd>{{ entry().unitAlias.trim() || '—' }}</dd>
                       </div>
-                      <div class="fleet-overview__tip-row">
+                      <div class="to-tooltip-panel__row">
                         <dt>No. serie</dt>
                         <dd>{{ serialDisplay(entry().unitSerialNumber) }}</dd>
                       </div>
@@ -128,22 +124,22 @@
                     (keydown.enter)="onEquipmentHit($event, h.equipmentId)"
                     (keydown.space)="$event.preventDefault(); onEquipmentHit($event, h.equipmentId)"
                   >
-                    <div class="fleet-overview__tip fleet-overview__tip--eq">
-                      <p class="fleet-overview__tip-title">{{ equipmentSegmentTitle(entry(), i) }}</p>
-                      <dl class="fleet-overview__tip-dl">
-                        <div class="fleet-overview__tip-row">
+                    <div class="fleet-overview__tip to-tooltip-floating to-tooltip-floating--below-center fleet-overview__tip--eq">
+                      <p class="to-tooltip-panel__title">{{ equipmentSegmentTitle(entry(), i) }}</p>
+                      <dl class="to-tooltip-panel__dl">
+                        <div class="to-tooltip-panel__row">
                           <dt>Código</dt>
                           <dd>{{ h.operationalCode }}</dd>
                         </div>
-                        <div class="fleet-overview__tip-row">
+                        <div class="to-tooltip-panel__row">
                           <dt>Tipo</dt>
                           <dd>{{ h.equipmentType }}</dd>
                         </div>
-                        <div class="fleet-overview__tip-row">
+                        <div class="to-tooltip-panel__row">
                           <dt>Alias</dt>
                           <dd>{{ h.alias?.trim() || '—' }}</dd>
                         </div>
-                        <div class="fleet-overview__tip-row">
+                        <div class="to-tooltip-panel__row">
                           <dt>No. serie</dt>
                           <dd>{{ serialDisplay(h.serialNumber) }}</dd>
                         </div>
@@ -176,22 +172,22 @@
                     (keydown.enter)="onEquipmentHit($event, h.equipmentId)"
                     (keydown.space)="$event.preventDefault(); onEquipmentHit($event, h.equipmentId)"
                   >
-                    <div class="fleet-overview__tip fleet-overview__tip--eq">
-                      <p class="fleet-overview__tip-title">{{ equipmentSegmentTitle(entry(), i) }}</p>
-                      <dl class="fleet-overview__tip-dl">
-                        <div class="fleet-overview__tip-row">
+                    <div class="fleet-overview__tip to-tooltip-floating to-tooltip-floating--below-center fleet-overview__tip--eq">
+                      <p class="to-tooltip-panel__title">{{ equipmentSegmentTitle(entry(), i) }}</p>
+                      <dl class="to-tooltip-panel__dl">
+                        <div class="to-tooltip-panel__row">
                           <dt>Código</dt>
                           <dd>{{ h.operationalCode }}</dd>
                         </div>
-                        <div class="fleet-overview__tip-row">
+                        <div class="to-tooltip-panel__row">
                           <dt>Tipo</dt>
                           <dd>{{ h.equipmentType }}</dd>
                         </div>
-                        <div class="fleet-overview__tip-row">
+                        <div class="to-tooltip-panel__row">
                           <dt>Alias</dt>
                           <dd>{{ h.alias?.trim() || '—' }}</dd>
                         </div>
-                        <div class="fleet-overview__tip-row">
+                        <div class="to-tooltip-panel__row">
                           <dt>No. serie</dt>
                           <dd>{{ serialDisplay(h.serialNumber) }}</dd>
                         </div>

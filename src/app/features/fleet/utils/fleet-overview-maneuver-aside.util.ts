@@ -68,14 +68,15 @@ export function formatManeuverScheduleDisplay(
 
 export function buildOverviewManeuverAsideView(input: {
   trip: FleetOverviewTripDto;
-  unitName: string;
   equipmentRows: readonly FleetOverviewManeuverEquipmentPair[];
   operatorName: string;
   etaDays: string;
   etaKm: string;
   showAssignment: boolean;
 }): FleetOverviewManeuverAsideView {
+  const maneuverCode = input.trip.maneuverCode?.trim() || '—';
   const rows: FleetOverviewManeuverRowView[] = [
+    { label: 'Maniobra', value: maneuverCode },
     {
       label: 'Salida',
       value: formatManeuverScheduleDisplay(tripDepartureIso(input.trip)),
@@ -93,7 +94,6 @@ export function buildOverviewManeuverAsideView(input: {
   ];
 
   if (input.showAssignment) {
-    rows.push({ label: 'Unidad', value: input.unitName });
     const total = input.equipmentRows.length;
     for (let i = 0; i < total; i++) {
       const pair = input.equipmentRows[i]!;

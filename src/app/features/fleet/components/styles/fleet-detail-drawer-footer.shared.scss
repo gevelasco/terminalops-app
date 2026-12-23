@@ -100,57 +100,6 @@
 
 .fleet-detail-drawer__delete-wrap--hint {
   cursor: not-allowed;
-  position: relative;
-}
-
-.fleet-detail-drawer__delete-wrap--hint::after,
-.fleet-detail-drawer__delete-wrap--hint::before {
-  opacity: 0;
-  transform: translateY(2px);
-  transition: opacity 120ms ease, transform 120ms ease;
-  pointer-events: none;
-}
-
-.fleet-detail-drawer__delete-wrap--hint::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  bottom: calc(100% + 0.45rem);
-  left: 0;
-  z-index: 12;
-  width: max-content;
-  max-width: min(22rem, 80vw);
-  padding: 0.5rem 0.65rem;
-  border-radius: var(--to-radius-md);
-  background: color-mix(in srgb, var(--to-color-surface) 96%, black);
-  border: 1px solid var(--to-color-border);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
-  color: var(--to-color-text);
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.35;
-  white-space: normal;
-}
-
-.fleet-detail-drawer__delete-wrap--hint::before {
-  content: '';
-  position: absolute;
-  bottom: calc(100% + 1px);
-  left: 1rem;
-  width: 10px;
-  height: 10px;
-  z-index: 13;
-  background: color-mix(in srgb, var(--to-color-surface) 96%, black);
-  border-left: 1px solid var(--to-color-border);
-  border-top: 1px solid var(--to-color-border);
-  transform: rotate(45deg);
-}
-
-.fleet-detail-drawer__delete-wrap--hint:hover::after,
-.fleet-detail-drawer__delete-wrap--hint:hover::before,
-.fleet-detail-drawer__delete-wrap--hint:focus-within::after,
-.fleet-detail-drawer__delete-wrap--hint:focus-within::before {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 .maniobra-detail__delete-copy {

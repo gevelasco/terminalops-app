@@ -8,6 +8,24 @@
 
 .fleet-overview-maneuver-aside__dl {
   margin: 0;
+  gap: 0.28rem;
+
+  .fleet-unit-detail__row {
+    padding: 0.03rem 0;
+    gap: 0.02rem;
+  }
+
+  dt {
+    line-height: 1.2;
+  }
+
+  dd {
+    line-height: 1.22;
+  }
+
+  @media (min-width: 640px) {
+    gap: 0.46rem 1.15rem;
+  }
 }
 
 .fleet-overview-maneuver-aside__value--eta {

@@ -1,3 +1,5 @@
+@use '../../../../shared/styles/to-tooltip-tokens.scss' as tooltip;
+
 .fleet-overview {
   --fleet-overview-icon-h: 3.25rem;
   --fleet-overview-tracto-scale: 1.08;
@@ -264,6 +266,7 @@
 }
 
 .fleet-overview__incident-tip {
+  @include tooltip.surface;
   position: absolute;
   z-index: 35;
   left: 0;
@@ -271,18 +274,11 @@
   width: max-content;
   min-width: 14rem;
   max-width: min(22rem, 92vw);
-  padding: 0.65rem 0.75rem;
-  border-radius: var(--to-radius-md);
-  font-size: 0.8125rem;
+  padding: var(--to-tooltip-padding-panel, 0.65rem 0.75rem);
+  font-size: var(--to-text-sm, 0.8125rem);
   line-height: 1.45;
-  color: var(--to-color-text);
   text-align: left;
   white-space: normal;
-  background: var(--to-color-surface);
-  border: 1px solid var(--to-color-border);
-  box-shadow:
-    0 8px 24px color-mix(in srgb, var(--to-color-text) 14%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--to-color-border) 60%, transparent);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -765,68 +761,6 @@
 .fleet-overview__tip {
   position: absolute;
   z-index: 30;
-  left: 50%;
-  top: calc(100% + 6px);
-  transform: translateX(-50%);
-  width: max-content;
-  min-width: 14rem;
-  max-width: min(24rem, 96vw);
-  padding: 0.65rem 0.75rem;
-  border-radius: var(--to-radius-md);
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--to-color-text);
-  background: var(--to-color-surface);
-  border: 1px solid var(--to-color-border);
-  box-shadow:
-    0 8px 24px color-mix(in srgb, var(--to-color-text) 14%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--to-color-border) 60%, transparent);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    opacity 0.12s ease,
-    visibility 0.12s ease;
-}
-
-.fleet-overview__tip-title {
-  margin: 0 0 0.45rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--to-color-border) 70%, transparent);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--to-color-text-muted);
-}
-
-.fleet-overview__tip-dl {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.fleet-overview__tip-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem 0.75rem;
-
-  dt {
-    margin: 0;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--to-color-text-muted);
-  }
-
-  dd {
-    margin: 0;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    text-align: right;
-  }
 }
 
 .fleet-overview__schedule {
@@ -838,6 +772,11 @@
   min-height: 0;
   justify-content: flex-start;
   padding: 0.55rem 0.65rem;
+
+  &:has(app-fleet-overview-maneuver-aside) {
+    gap: 0.45rem;
+    padding: 0.48rem 0.6rem;
+  }
   border-radius: var(--to-radius-md);
   background: color-mix(
     in srgb,

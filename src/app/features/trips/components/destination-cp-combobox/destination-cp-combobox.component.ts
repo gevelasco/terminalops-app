@@ -29,7 +29,7 @@ let seq = 0;
           <label class="to-field__label" [attr.for]="inputId">{{ label() }}</label>
           @if (labelHint()) {
             <span
-              class="destination-cp-combobox__hint"
+              class="destination-cp-combobox__hint to-data-tooltip to-data-tooltip--below-start to-data-tooltip--multiline"
               tabindex="0"
               [attr.aria-label]="labelHint()"
               [attr.data-tooltip]="labelHint()"

@@ -1,0 +1,9 @@
+/** Apariencia de burbuja (card flota / data-tooltip / paneles). */
+@mixin surface {
+  color: var(--to-tooltip-fg, var(--to-color-text));
+  background: var(--to-tooltip-bg, var(--to-color-surface));
+  border: 1px solid var(--to-tooltip-border, var(--to-color-border));
+  box-shadow: var(--to-tooltip-shadow);
+  border-radius: var(--to-radius-md, 0.25rem);
+  -webkit-font-smoothing: antialiased;
+}

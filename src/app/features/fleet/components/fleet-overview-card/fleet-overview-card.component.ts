@@ -277,7 +277,6 @@ export class FleetOverviewCardComponent {
     const entry = this.entry();
     return buildOverviewManeuverAsideView({
       trip,
-      unitName: entry.unitName,
       equipmentRows: overviewManeuverEquipmentRows(
         this.maneuverEquipmentCodeList(entry),
         trip.containerNumbers,

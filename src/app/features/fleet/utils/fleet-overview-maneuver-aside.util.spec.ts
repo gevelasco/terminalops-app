@@ -37,13 +37,14 @@ describe('buildOverviewManeuverAsideView', () => {
   it('adds Número de contenedor as its own labeled row', () => {
     const view = buildOverviewManeuverAsideView({
       trip,
-      unitName: 'FRE-1',
       equipmentRows: [{ equipmentCode: 'STE-1', containerNumber: 'FSCU8723491' }],
       operatorName: 'Op',
       etaDays: '~1d',
       etaKm: '~100 km',
       showAssignment: true,
     });
+    expect(view.rows[0]).toEqual({ label: 'Maniobra', value: 'M-1' });
+    expect(view.rows.map((r) => r.label)).not.toContain('Unidad');
     const labels = view.rows.map((r) => r.label);
     expect(labels).toContain('Número de contenedor');
     const containerRow = view.rows.find((r) => r.label === 'Número de contenedor');

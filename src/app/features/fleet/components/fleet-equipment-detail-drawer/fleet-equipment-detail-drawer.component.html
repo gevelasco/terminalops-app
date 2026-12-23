@@ -39,6 +39,9 @@
         <span
           class="fleet-detail-drawer__delete-wrap"
           [class.fleet-detail-drawer__delete-wrap--hint]="vm.deleteBlockedByRoute()"
+          [class.to-data-tooltip]="vm.deleteBlockedByRoute()"
+          [class.to-data-tooltip--above-start]="vm.deleteBlockedByRoute()"
+          [class.to-data-tooltip--multiline]="vm.deleteBlockedByRoute()"
           [attr.data-tooltip]="
             vm.deleteBlockedByRoute() ? vm.deleteBlockedTooltip() : null
           "

@@ -1,3 +1,7 @@
+/**
+ * Icono de ayuda en drawers. La burbuja usa clases globales:
+ * `to-data-tooltip to-data-tooltip--below-start to-data-tooltip--multiline`.
+ */
 @mixin fleet-drawer-privacy-hint($block) {
   .#{$block}__privacy-hint {
     display: inline-flex;
@@ -6,68 +10,7 @@
     color: color-mix(in srgb, var(--to-color-text-muted) 65%, transparent);
     cursor: help;
     pointer-events: auto;
-    position: relative;
-    z-index: 0;
-  }
-
-  .#{$block}__privacy-hint:hover,
-  .#{$block}__privacy-hint:focus-visible {
-    z-index: 40;
-  }
-
-  .#{$block}__privacy-hint::after,
-  .#{$block}__privacy-hint::before {
-    opacity: 0;
-    transform: translateY(2px);
-    transition: opacity 120ms ease, transform 120ms ease;
-    pointer-events: none;
-  }
-
-  .#{$block}__privacy-hint::after {
-    content: attr(data-tooltip);
-    position: absolute;
-    top: 120%;
-    left: 0;
-    right: auto;
-    z-index: 200;
-    width: max-content;
-    max-width: min(22rem, calc(100vw - 1.25rem));
-    padding: 0.4rem 0.55rem;
-    border-radius: var(--to-radius-md, 0.25rem);
-    font-family: var(--to-font-sans, inherit);
-    font-size: var(--to-text-xs, 0.75rem);
-    font-weight: var(--to-weight-medium, 500);
-    line-height: 1.35;
-    letter-spacing: normal;
-    white-space: pre-line;
-    color: var(--to-tooltip-fg, var(--to-color-text));
-    background: var(--to-tooltip-bg, var(--to-color-surface));
-    border: 1px solid var(--to-tooltip-border, var(--to-color-border));
-    box-shadow: var(--to-tooltip-shadow);
-    -webkit-font-smoothing: antialiased;
-  }
-
-  .#{$block}__privacy-hint::before {
-    content: '';
-    position: absolute;
-    top: calc(120% - 6px);
-    left: 0.35rem;
-    right: auto;
-    width: 10px;
-    height: 10px;
-    z-index: 11;
-    background: var(--to-tooltip-bg, var(--to-color-surface));
-    border-left: 1px solid var(--to-tooltip-border, var(--to-color-border));
-    border-top: 1px solid var(--to-tooltip-border, var(--to-color-border));
-    transform: rotate(45deg);
-  }
-
-  .#{$block}__privacy-hint:hover::after,
-  .#{$block}__privacy-hint:hover::before,
-  .#{$block}__privacy-hint:focus-visible::after,
-  .#{$block}__privacy-hint:focus-visible::before {
-    opacity: 1;
-    transform: translateY(0);
+    vertical-align: middle;
   }
 
   .#{$block}__privacy-hint:focus-visible {
