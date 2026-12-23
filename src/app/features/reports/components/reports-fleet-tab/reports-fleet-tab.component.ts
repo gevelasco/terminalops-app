@@ -255,7 +255,7 @@ export class ReportsFleetTabComponent {
   readonly maintenanceEventsLegend = computed(() => {
     const spend = this.summary()?.maintenanceSpendInPeriod ?? 0;
     return spend > 0
-      ? `${formatReportsMoneyMx(spend)} en gastos de mantenimiento`
+      ? `${formatReportsMoneyMx(spend)} en bitácora de mantenimiento`
       : 'Entradas en bitácora del periodo';
   });
 

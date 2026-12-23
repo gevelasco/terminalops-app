@@ -17,7 +17,6 @@ import { FormsModule } from '@angular/forms';
 import { catchError, forkJoin, of, switchMap, throwError } from 'rxjs';
 import { ToastService } from '@core/notifications/toast.service';
 import { EquipmentService as EquipmentApiService } from '@core/services/api/equipment';
-import { ExpensesService } from '@core/services/api/expenses';
 import { PlanEntitlementService } from '@shared/billing/plan-entitlement.service';
 import { EQUIPMENT_OPERATION_TYPE_OPTIONS } from '@shared/catalogs/fleet-form-options';
 import {
@@ -74,12 +73,6 @@ import {
   FLEET_TIRE_CONDITION_UI_VISIBLE,
 } from '@shared/catalogs/fleet-form-options';
 import { EXPENSE_PAYMENT_METHOD_OPTIONS } from '@shared/catalogs/expense-form-options';
-import {
-  buildFleetMaintenanceExpensePayload,
-  FLEET_MAINTENANCE_LEDGER_ERROR,
-  type FleetMaintenanceExpenseInput,
-} from '@features/fleet/utils/fleet-maintenance-expense.util';
-
 function parseYmd(s: string): Date | null {
   const t = s.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) {
@@ -186,7 +179,6 @@ export class FleetNewEquipmentDrawerComponent {
   private readonly fleetFeature = inject(FleetFeatureService);
   private readonly equipmentFeature = inject(EquipmentFeatureService);
   private readonly equipmentApi = inject(EquipmentApiService);
-  private readonly expensesApi = inject(ExpensesService);
   private readonly planEntitlements = inject(PlanEntitlementService);
   private readonly toast = inject(ToastService);
 
@@ -751,13 +743,6 @@ export class FleetNewEquipmentDrawerComponent {
     if (!beginInFlight(this.saving)) {
       return;
     }
-    const maintLedgerInput: Omit<FleetMaintenanceExpenseInput, 'unitId' | 'equipmentId'> = {
-      date: this.lastMaintenanceDate().trim(),
-      cost: typeof maintCost === 'number' ? maintCost : 0,
-      typeValue: this.lastMaintenanceType(),
-      typeLabel: maintTypeLabel,
-      notes: this.lastMaintenanceNotes().trim() || undefined,
-    };
     const hitchApp = uid
       ? hitchPositionForNewEquipmentOnUnit(
           this.equipmentCatalog(),
@@ -806,7 +791,6 @@ export class FleetNewEquipmentDrawerComponent {
       )
       .subscribe({
         next: (created) => {
-          this.postCreatedMaintenanceExpense(created.id, maintLedgerInput);
           this.fleetFeature.registerLocalCatalogEntry(
             'EQUIPMENT',
             brandName,
@@ -835,9 +819,6 @@ export class FleetNewEquipmentDrawerComponent {
               typeof (err as { equipmentId?: unknown }).equipmentId === 'string'
                 ? (err as { equipmentId: string }).equipmentId
                 : '';
-            if (equipmentId) {
-              this.postCreatedMaintenanceExpense(equipmentId, maintLedgerInput);
-            }
             this.toast.show(
               'El equipo se creó, pero no se pudieron subir los documentos. Ábrelo y súbelos de nuevo.',
               'error',
@@ -849,25 +830,6 @@ export class FleetNewEquipmentDrawerComponent {
           this.toast.show('No se pudo guardar el equipo.', 'error');
           this.saving.set(false);
         },
-      });
-  }
-
-  private postCreatedMaintenanceExpense(
-    equipmentId: string,
-    input: Omit<FleetMaintenanceExpenseInput, 'unitId' | 'equipmentId'>,
-  ): void {
-    const payload = buildFleetMaintenanceExpensePayload({
-      ...input,
-      equipmentId,
-    });
-    if (!payload) {
-      return;
-    }
-    this.expensesApi
-      .postExpense(payload)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        error: () => this.toast.show(FLEET_MAINTENANCE_LEDGER_ERROR, 'warning'),
       });
   }
 }

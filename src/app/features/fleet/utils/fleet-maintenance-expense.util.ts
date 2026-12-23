@@ -33,8 +33,9 @@ function catalogTypeValue(typeLabel: string | undefined): string | undefined {
 }
 
 /**
- * Gasto real (ya ocurrido) a partir de un servicio registrado en Flota.
- * No programa ciclos futuros: `incurredAt` y `paidAt` son la fecha del servicio.
+ * Formato de gasto en ledger para un servicio de flota (tests / referencia).
+ * En producción el alta lo hace solo el API (`FleetMaintenanceExpenseSyncService`)
+ * al persistir `maintenanceEntries`; no llamar `postExpense` desde la app.
  */
 export function buildFleetMaintenanceExpensePayload(
   input: FleetMaintenanceExpenseInput,

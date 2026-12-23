@@ -185,7 +185,7 @@ export class ReportsBalanceTabComponent {
     this.currencyMx.transform(this.summary()?.maintenanceSpendInPeriod ?? 0),
   );
   readonly maintenanceSpendLegend = computed(
-    () => 'Mantenimiento, reparación en el periodo',
+    () => 'Costo en bitácora de flota (unidad/equipo)',
   );
 
   readonly provisionsValue = computed(() =>

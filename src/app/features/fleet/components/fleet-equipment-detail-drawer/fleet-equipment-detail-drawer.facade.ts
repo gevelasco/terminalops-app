@@ -10,7 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, map, of, switchMap, type Observable, type Subscription } from 'rxjs';
 import { ToastService } from '@core/notifications/toast.service';
 import { EquipmentService as EquipmentApiService } from '@core/services/api/equipment';
-import { ExpensesService, type ExpenseWritePayload } from '@core/services/api/expenses';
+import { ExpensesService } from '@core/services/api/expenses';
 import {
   confirmFleetCoverageSchedulePayment,
   resolveFleetCoverageConfirmDueDate,
@@ -71,10 +71,6 @@ import {
   isSubstantiveMaintenanceEntry,
 } from '@features/fleet/utils/fleet-maintenance-entry.util';
 import { findFleetStoredDocumentByFileName } from '@features/fleet/utils/fleet-stored-document-resolve.util';
-import {
-  buildFleetMaintenanceExpensePayload,
-  FLEET_MAINTENANCE_LEDGER_ERROR,
-} from '@features/fleet/utils/fleet-maintenance-expense.util';
 import {
   fleetMaintenanceResetsKmCounter,
   formatMaintenanceKmCounterLabel,
@@ -1554,15 +1550,6 @@ export class FleetEquipmentDetailDrawerFacade {
       documentNames: files.length > 0 ? files.map((f) => f.name) : undefined,
       status: 'concluido',
     };
-    const ledgerPayload = buildFleetMaintenanceExpensePayload({
-      date,
-      cost,
-      typeValue,
-      typeLabel,
-      notes,
-      paymentMethod,
-      equipmentId: this.effEquipment().id,
-    });
     const metaPatch: Partial<EquipmentFleetMeta> = {
       lastMaintenanceDate: date,
       lastMaintenanceType: typeLabel,
@@ -1582,9 +1569,7 @@ export class FleetEquipmentDetailDrawerFacade {
           this.addingMaint.set(false);
           this.resetNewMaintForm();
           this.saving.set(false);
-          this.persistCurrentEquipment('Mantenimiento agregado.', { fleetMeta: metaPatch }, {
-            onSuccess: () => this.postMaintenanceLedgerExpense(ledgerPayload),
-          });
+          this.persistCurrentEquipment('Mantenimiento agregado.', { fleetMeta: metaPatch });
         },
         error: () => {
           this.saving.set(false);
@@ -1601,18 +1586,6 @@ export class FleetEquipmentDetailDrawerFacade {
       return null;
     }
     return 'El contador de km de la tractora asignada (servicio completo de motor) no se modifica desde el equipo; regístralo en la ficha de la unidad tractora.';
-  }
-
-  private postMaintenanceLedgerExpense(payload: ExpenseWritePayload | null): void {
-    if (!payload) {
-      return;
-    }
-    this.expensesApi
-      .postExpense(payload)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        error: () => this.toast.show(FLEET_MAINTENANCE_LEDGER_ERROR, 'warning'),
-      });
   }
 
   readonly equipmentOperationalTitle = computed(() =>

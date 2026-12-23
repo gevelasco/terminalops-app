@@ -9,7 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, map, of, switchMap, type Observable, type Subscription } from 'rxjs';
 import { ToastService } from '@core/notifications/toast.service';
-import { ExpensesService, type ExpenseWritePayload } from '@core/services/api/expenses';
+import { ExpensesService } from '@core/services/api/expenses';
 import { UnitsService as UnitsApiService } from '@core/services/api/units';
 import {
   confirmFleetCoverageSchedulePayment,
@@ -86,10 +86,6 @@ import { fleetUnitDetailSegmentTabs } from '@app/features/fleet/utils/fleet-unit
 import { formatFleetStoredKmLabel } from '@features/fleet/utils/fleet-stored-km.util';
 import { isSubstantiveMaintenanceEntry } from '@features/fleet/utils/fleet-maintenance-entry.util';
 import { findFleetStoredDocumentByFileName } from '@features/fleet/utils/fleet-stored-document-resolve.util';
-import {
-  buildFleetMaintenanceExpensePayload,
-  FLEET_MAINTENANCE_LEDGER_ERROR,
-} from '@features/fleet/utils/fleet-maintenance-expense.util';
 import {
   fleetMaintenanceKmRemainingFromCounterInput,
   fleetMaintenanceResetsKmCounter,
@@ -1786,15 +1782,6 @@ export class FleetUnitDetailDrawerFacade {
       documentNames: files.length > 0 ? files.map((f) => f.name) : undefined,
       status: 'concluido',
     };
-    const ledgerPayload = buildFleetMaintenanceExpensePayload({
-      date,
-      cost,
-      typeValue,
-      typeLabel,
-      notes,
-      paymentMethod,
-      unitId: this.effUnit().id,
-    });
     if (this.saving()) {
       return;
     }
@@ -1808,9 +1795,7 @@ export class FleetUnitDetailDrawerFacade {
           this.addingMaint.set(false);
           this.resetNewMaintForm();
           this.saving.set(false);
-          this.persistCurrentUnit('Mantenimiento agregado.', { fleetMeta: metaPatch }, {
-            onSuccess: () => this.postMaintenanceLedgerExpense(ledgerPayload),
-          });
+          this.persistCurrentUnit('Mantenimiento agregado.', { fleetMeta: metaPatch });
         },
         error: () => {
           this.saving.set(false);
@@ -1819,18 +1804,6 @@ export class FleetUnitDetailDrawerFacade {
             'error',
           );
         },
-      });
-  }
-
-  private postMaintenanceLedgerExpense(payload: ExpenseWritePayload | null): void {
-    if (!payload) {
-      return;
-    }
-    this.expensesApi
-      .postExpense(payload)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        error: () => this.toast.show(FLEET_MAINTENANCE_LEDGER_ERROR, 'warning'),
       });
   }
 

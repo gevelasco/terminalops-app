@@ -1,0 +1,14 @@
+---
+description: Una sola fuente de verdad — dominio vs ledger de gastos (fiabilidad entre módulos)
+alwaysApply: true
+---
+
+# Dominio y ledger (TerminalOps)
+
+- **Fuente de verdad operativa** vive en el dominio (bitácora de flota, maniobra, coberturas, etc.). El ledger `expenses` es derivado cuando hay sync en API.
+- **No llamar `postExpense`** desde flotas, maniobras u otros drawers que persisten datos que el API ya sincroniza a gastos (`Fleet*ExpenseSyncService`, ciclo de vida de viajes). Alta manual solo en módulo **Gastos**.
+- **`patchExpense`** está permitido para metadatos del gasto ya creado (p. ej. `paidAt` en seguro/GPS/tenencia).
+- **Reportes / KPIs**: si el API expone un monto desde dominio (p. ej. `maintenanceSpendInPeriod` desde bitácora), la UI no debe re-calcular con otra fuente (ledger) para el mismo concepto.
+- Nuevas features: un hecho económico → un writer en API → lecturas consistentes en dashboard, reportes y Gastos.
+
+Ver también en el repo API: `docs/DOMAIN_AND_LEDGER.md`.

@@ -363,6 +363,10 @@ export class ExpensesService {
     );
   }
 
+  /**
+   * Alta manual en el ledger. No usar desde flota/maniobras cuando el API ya sincroniza
+   * el gasto al guardar dominio (`Fleet*ExpenseSyncService`, viajes). Ver `docs/DOMAIN_AND_LEDGER.md` en API.
+   */
   postExpense(payload: ExpenseWritePayload): Observable<Expense> {
     const companyId = requireCompanyId(this.session.companyId());
     const body = omitExpenseReadOnlyFields(payload);

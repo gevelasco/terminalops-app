@@ -15,7 +15,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { catchError, forkJoin, of, switchMap, throwError } from 'rxjs';
 import { ToastService } from '@core/notifications/toast.service';
-import { ExpensesService } from '@core/services/api/expenses';
 import { UnitsService as UnitsApiService } from '@core/services/api/units';
 import { PlanEntitlementService } from '@shared/billing/plan-entitlement.service';
 import { FleetFeatureService } from '@features/fleet/services/fleet.service';
@@ -67,12 +66,6 @@ import {
 import { EXPENSE_PAYMENT_METHOD_OPTIONS } from '@shared/catalogs/expense-form-options';
 import { gpsFleetFormHasContent } from '@features/fleet/utils/fleet-gps-payment.util';
 import { cyclicRenewalHint } from '@features/fleet/utils/fleet-cyclic-renewal-hint';
-import {
-  buildFleetMaintenanceExpensePayload,
-  FLEET_MAINTENANCE_LEDGER_ERROR,
-  type FleetMaintenanceExpenseInput,
-} from '@features/fleet/utils/fleet-maintenance-expense.util';
-
 type RenewUi = 'due' | 'soon' | 'ok' | null;
 
 function parseYmd(s: string): Date | null {
@@ -178,7 +171,6 @@ export class FleetNewUnitDrawerComponent {
   private readonly fleetFeature = inject(FleetFeatureService);
   private readonly unitsFeature = inject(UnitsFeatureService);
   private readonly unitsApi = inject(UnitsApiService);
-  private readonly expensesApi = inject(ExpensesService);
   private readonly planEntitlements = inject(PlanEntitlementService);
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
@@ -797,13 +789,6 @@ export class FleetNewUnitDrawerComponent {
     if (!beginInFlight(this.saving)) {
       return;
     }
-    const maintLedgerInput: Omit<FleetMaintenanceExpenseInput, 'unitId' | 'equipmentId'> = {
-      date: this.lastMaintenanceDate().trim(),
-      cost: typeof maintCost === 'number' ? maintCost : 0,
-      typeValue: this.lastMaintenanceType(),
-      typeLabel: maintTypeLabel,
-      notes: this.lastMaintenanceNotes().trim() || undefined,
-    };
     this.unitsFeature
       .createUnit({
         plate,
@@ -841,7 +826,6 @@ export class FleetNewUnitDrawerComponent {
       )
       .subscribe({
         next: (created) => {
-          this.postCreatedMaintenanceExpense(created.id, 'unit', maintLedgerInput);
           this.fleetFeature.registerLocalCatalogEntry(
             'UNIT',
             brandName,
@@ -870,9 +854,6 @@ export class FleetNewUnitDrawerComponent {
               typeof (err as { unitId?: unknown }).unitId === 'string'
                 ? (err as { unitId: string }).unitId
                 : '';
-            if (unitId) {
-              this.postCreatedMaintenanceExpense(unitId, 'unit', maintLedgerInput);
-            }
             // La unidad ya existe en API; no mostramos éxito completo.
             this.toast.show(
               'La unidad se creó, pero no se pudieron subir los documentos. Ábrela y súbelos de nuevo.',
@@ -885,26 +866,6 @@ export class FleetNewUnitDrawerComponent {
           this.toast.show('No se pudo guardar la unidad.', 'error');
           this.saving.set(false);
         },
-      });
-  }
-
-  private postCreatedMaintenanceExpense(
-    resourceId: string,
-    target: 'unit' | 'equipment',
-    input: Omit<FleetMaintenanceExpenseInput, 'unitId' | 'equipmentId'>,
-  ): void {
-    const payload = buildFleetMaintenanceExpensePayload({
-      ...input,
-      ...(target === 'unit' ? { unitId: resourceId } : { equipmentId: resourceId }),
-    });
-    if (!payload) {
-      return;
-    }
-    this.expensesApi
-      .postExpense(payload)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        error: () => this.toast.show(FLEET_MAINTENANCE_LEDGER_ERROR, 'warning'),
       });
   }
 }
