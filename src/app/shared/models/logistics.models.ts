@@ -25,9 +25,21 @@ export type TripCargoCategory =
 
 /**
  * Contenedor ISO en arrastre portuario / carretera (México).
- * DC = Dry Container estándar (8′6″); HC = High Cube (9′6″).
+ * DC/GP/ST = seco estándar; HC = seco High Cube; OT = Open Top; RF = reefer; FR = flat rack.
  */
-export type TripContainerType = '20dc' | '20hc' | '40dc' | '40hc' | '45hc' | 'na';
+export type TripContainerType =
+  | '20dc'
+  | '20hc'
+  | '20ot'
+  | '20rf'
+  | '20fr'
+  | '40dc'
+  | '40hc'
+  | '40ot'
+  | '40rf'
+  | '40fr'
+  | '45hc'
+  | 'na';
 
 export interface TripContainerSlot {
   slot: number;
