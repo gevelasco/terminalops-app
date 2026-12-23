@@ -17,6 +17,12 @@ export class MexicoGeoStateService {
     void this.whenReady().subscribe();
   }
 
+  /** Estados + carreteras (tab Ruta) en paralelo, una sola vez por sesión. */
+  preloadMapAssets(): void {
+    void this.whenReady().subscribe();
+    void this.whenHighwaysReady().subscribe();
+  }
+
   cachedGeoJson(): MexicoStatesGeoJson | null {
     return this.geoJson;
   }
@@ -41,6 +47,35 @@ export class MexicoGeoStateService {
     return new Observable((subscriber) => {
       void this.geoLoad!.then((geo) => {
         subscriber.next(geo);
+        subscriber.complete();
+      });
+    });
+  }
+
+  private highwaysJson: unknown | null = null;
+  private highwaysLoad: Promise<unknown | null> | null = null;
+
+  whenHighwaysReady(): Observable<unknown | null> {
+    if (this.highwaysJson !== null) {
+      return of(this.highwaysJson);
+    }
+    if (!this.highwaysLoad) {
+      this.highwaysLoad = new Promise((resolve) => {
+        this.http.get<unknown>('/geo/mexico-highways.json').subscribe({
+          next: (raw) => {
+            this.highwaysJson = raw;
+            resolve(raw);
+          },
+          error: () => {
+            this.highwaysJson = null;
+            resolve(null);
+          },
+        });
+      });
+    }
+    return new Observable((subscriber) => {
+      void this.highwaysLoad!.then((raw) => {
+        subscriber.next(raw);
         subscriber.complete();
       });
     });

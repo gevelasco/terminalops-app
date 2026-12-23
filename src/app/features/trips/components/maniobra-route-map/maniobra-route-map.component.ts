@@ -15,8 +15,8 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { HttpClient } from '@angular/common/http';
 import { firstValueFrom, Subscription } from 'rxjs';
+import { MexicoGeoStateService } from '@shared/services/mexico-geo-state.service';
 import type { ECElementEvent, EChartsType } from 'echarts/core';
 import type { TripMapItem, TripsMapMeta } from '@shared/models/api/api-trips-map.model';
 import { FleetOverviewCardComponent } from '@features/fleet/components/fleet-overview-card/fleet-overview-card.component';
@@ -65,7 +65,7 @@ import {
   styleUrl: './maniobra-route-map.component.scss',
 })
 export class ManiobraRouteMapComponent implements AfterViewInit, OnDestroy {
-  private readonly http = inject(HttpClient);
+  private readonly mexicoGeo = inject(MexicoGeoStateService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly osrm = inject(OsrmDrivingRouteService);
   protected readonly stateFleet = inject(TripsMapStateFleetService);
@@ -199,29 +199,36 @@ export class ManiobraRouteMapComponent implements AfterViewInit, OnDestroy {
       this.resizeObserver = new ResizeObserver(() => this.chart?.resize());
       this.resizeObserver.observe(this.chartHost.nativeElement);
       this.geoReady.set(true);
+      void this.appendHighwaysLayer();
     } catch {
       this.geoLoadFailed.set(true);
     }
   }
 
   private async registerMexicoMap(): Promise<void> {
-    const [geo, highwaysRaw] = await Promise.all([
-      firstValueFrom(
-        this.http
-          .get<Record<string, unknown>>('/geo/mexico-states.json')
-          .pipe(takeUntilDestroyed(this.destroyRef)),
-      ),
-      firstValueFrom(
-        this.http
-          .get<unknown>('/geo/mexico-highways.json')
-          .pipe(takeUntilDestroyed(this.destroyRef)),
-      ).catch(() => null),
-    ]);
+    const geo = await firstValueFrom(
+      this.mexicoGeo.whenReady().pipe(takeUntilDestroyed(this.destroyRef)),
+    );
+    if (!geo) {
+      throw new Error('mexico-states geo failed');
+    }
     ensureTripsMapEchartsModules().registerMap(TRIPS_MAP_GEO_NAME, geo as never);
-    this.geoJson = geo as unknown as MexicoStatesGeoJson;
+    this.geoJson = geo;
     this.geoJsonSignal.set(this.geoJson);
-    this.highways = parseMexicoHighwaysJson(highwaysRaw);
+    this.highways = EMPTY_MEXICO_HIGHWAYS;
     this.geoRegistered = true;
+  }
+
+  /** Capas decorativas: no bloquean el primer pintado del mapa. */
+  private async appendHighwaysLayer(): Promise<void> {
+    const highwaysRaw = await firstValueFrom(
+      this.mexicoGeo.whenHighwaysReady().pipe(takeUntilDestroyed(this.destroyRef)),
+    );
+    if (!this.chart || !this.geoRegistered) {
+      return;
+    }
+    this.highways = parseMexicoHighwaysJson(highwaysRaw);
+    this.renderChart();
   }
 
   private renderChart(): void {

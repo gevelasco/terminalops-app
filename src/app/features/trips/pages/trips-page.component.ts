@@ -68,6 +68,7 @@ import { TripLoadPlacesFeatureService } from '@features/trips/services/trip-load
 import { TripsFeatureService } from '@features/trips/services/trips.service';
 import { OPERATION_CONFIGURATION_PROVIDERS } from '@shared/services/operation-configuration.providers';
 import { OperationConfigurationResolverService } from '@shared/services/operation-configuration-resolver.service';
+import { MexicoGeoStateService } from '@shared/services/mexico-geo-state.service';
 
 /** Más corto que gastos: cada tecla no debe esperar medio segundo. */
 export const TRIPS_SEARCH_DEBOUNCE_MS = 280;
@@ -125,11 +126,13 @@ export class TripsPageComponent implements OnInit {
   private readonly session = inject(SessionService);
   private readonly planEntitlements = inject(PlanEntitlementService);
   private readonly opResolver = inject(OperationConfigurationResolverService);
+  private readonly mexicoGeo = inject(MexicoGeoStateService);
   private readonly searchField = viewChild<ToInputComponent>('searchField');
   private readonly searchKeepFocus = signal(false);
   protected readonly isMobileViewport = injectIsMobileViewport();
 
   private mapRefreshTimer: ReturnType<typeof setInterval> | null = null;
+  private mapOverlayWasOpen = false;
   private listWasLoading = false;
   /** Evita un segundo GET de lista en el primer tick de `listEpoch`. */
   private listEpochSeen = false;
@@ -170,12 +173,17 @@ export class TripsPageComponent implements OnInit {
       }
 
       if (overlayOpen) {
+        this.mapOverlayWasOpen = true;
         this.stopMapRefresh();
         return;
       }
 
       untracked(() => {
-        this.tripsMap.resumeAfterOverlay();
+        this.tripsMap.load();
+        if (this.mapOverlayWasOpen) {
+          this.mapOverlayWasOpen = false;
+          this.tripsMap.refreshAfterOverlay();
+        }
         this.startMapRefresh();
       });
     });
@@ -377,6 +385,7 @@ export class TripsPageComponent implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.mexicoGeo.preloadMapAssets();
     const tripId = this.route.snapshot.queryParamMap.get('tripId');
     if (tripId?.trim()) {
       this.resolvingDefaultView.set(false);
@@ -400,6 +409,7 @@ export class TripsPageComponent implements OnInit {
    * GET /trips/operational-summary (solo COUNT en API).
    */
   private bootstrapDefaultView(): void {
+    this.prefetchTripsMapData();
     if (
       this.tripsFeature.trips().some((t) => isOperationalTripStatus(t.status))
     ) {
@@ -431,6 +441,11 @@ export class TripsPageComponent implements OnInit {
     if (total > 0) {
       this.viewMode.set('route');
     }
+  }
+
+  /** GET /trips/map en paralelo con el tab inicial (no espera al segmento Ruta). */
+  private prefetchTripsMapData(): void {
+    this.tripsMap.load();
   }
 
   onSearchFocusIn(): void {

@@ -48,13 +48,9 @@ export class TripsMapService {
     this.refresh();
   }
 
-  /** Reanuda el mapa tras cerrar un drawer (overlay); fuerza refresh si ya había cargado. */
-  resumeAfterOverlay(): void {
-    if (this.disposed) {
-      return;
-    }
-    if (!this.initialLoadStarted) {
-      this.load();
+  /** GET /map en curso: evita cancelar la petición con un segundo refresh. */
+  refreshAfterOverlay(): void {
+    if (this.disposed || !this.initialLoadStarted || this._loading()) {
       return;
     }
     this.refresh({ silent: true });
