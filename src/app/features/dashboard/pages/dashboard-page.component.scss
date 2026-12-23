@@ -689,9 +689,13 @@
 }
 
 .dashboard-recent-table__col-eta {
+  width: 4.5rem;
+  min-width: 4.5rem;
   white-space: nowrap;
   vertical-align: middle;
   padding-left: 0.35rem;
+  padding-right: 0.15rem;
+  overflow: visible;
 }
 
 .dashboard-recent-table__col-destination {
