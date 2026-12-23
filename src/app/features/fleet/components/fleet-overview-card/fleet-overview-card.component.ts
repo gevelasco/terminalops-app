@@ -20,7 +20,10 @@ import type { FleetOverviewTripDto } from '@shared/models/api/fleet-overview.mod
 import { convoyOverviewHitchPositionLabel } from '@features/fleet/utils/unit-hitched-equipment';
 import { FleetOverviewMaintAsideComponent } from '@features/fleet/components/fleet-overview-maint-aside/fleet-overview-maint-aside.component';
 import { FleetOverviewManeuverAsideComponent } from '@features/fleet/components/fleet-overview-maneuver-aside/fleet-overview-maneuver-aside.component';
-import { buildOverviewManeuverAsideView } from '@features/fleet/utils/fleet-overview-maneuver-aside.util';
+import {
+  buildOverviewManeuverAsideView,
+  overviewManeuverEquipmentRows,
+} from '@features/fleet/utils/fleet-overview-maneuver-aside.util';
 
 @Component({
   selector: 'app-fleet-overview-card',
@@ -275,7 +278,10 @@ export class FleetOverviewCardComponent {
     return buildOverviewManeuverAsideView({
       trip,
       unitName: entry.unitName,
-      equipmentCodes: this.maneuverEquipmentCodes(entry),
+      equipmentRows: overviewManeuverEquipmentRows(
+        this.maneuverEquipmentCodeList(entry),
+        trip.containerNumbers,
+      ),
       operatorName: trip.operatorName?.trim() || '—',
       etaDays: this.tripEtaDays(trip),
       etaKm: this.tripEtaKm(trip),
@@ -283,13 +289,9 @@ export class FleetOverviewCardComponent {
     });
   }
 
-  maneuverEquipmentCodes(entry: FleetOverviewCardEntry): string {
-    const codes = entry.hitched
+  maneuverEquipmentCodeList(entry: FleetOverviewCardEntry): string[] {
+    return entry.hitched
       .map((h) => h.operationalCode.trim())
       .filter((code) => code.length > 0);
-    if (codes.length === 0) {
-      return '—';
-    }
-    return codes.join(', ');
   }
 }

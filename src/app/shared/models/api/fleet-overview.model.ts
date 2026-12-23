@@ -54,6 +54,8 @@ export interface FleetOverviewTripDto {
   /** Km operativos ida + vuelta (mismo criterio que maniobras). */
   operationalDistanceKm?: number;
   operatorName?: string;
+  /** Números ISO por slot (1, 2, …) para pairing con equipos enganchados. */
+  containerNumbers?: string[];
 }
 
 export interface FleetOverviewMaintenanceDto {

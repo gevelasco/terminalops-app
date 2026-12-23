@@ -5,6 +5,11 @@ import {
 } from '@features/trips/utils/trip-schedule-accessors';
 import type { FleetOverviewTripDto } from '@shared/models/api/fleet-overview.model';
 
+export type FleetOverviewManeuverEquipmentPair = {
+  equipmentCode: string;
+  containerNumber: string;
+};
+
 export type FleetOverviewManeuverRowView = {
   label: string;
   value: string;
@@ -12,6 +17,28 @@ export type FleetOverviewManeuverRowView = {
   span?: boolean;
   valueTone?: 'eta' | 'update';
 };
+
+function maneuverEquipmentLabel(index: number, total: number): string {
+  return total <= 1 ? 'Equipo' : `Equipo ${index + 1}`;
+}
+
+function maneuverContainerNumberLabel(index: number, total: number): string {
+  return total <= 1 ? 'Número de contenedor' : `Número de contenedor ${index + 1}`;
+}
+
+export function overviewManeuverEquipmentRows(
+  equipmentCodes: readonly string[],
+  containerNumbers: readonly string[] | undefined,
+): FleetOverviewManeuverEquipmentPair[] {
+  const numbers = containerNumbers ?? [];
+  if (equipmentCodes.length === 0) {
+    return [{ equipmentCode: '—', containerNumber: '—' }];
+  }
+  return equipmentCodes.map((equipmentCode, index) => ({
+    equipmentCode,
+    containerNumber: numbers[index]?.trim() || '—',
+  }));
+}
 
 export type FleetOverviewManeuverAsideView = {
   rows: FleetOverviewManeuverRowView[];
@@ -42,7 +69,7 @@ export function formatManeuverScheduleDisplay(
 export function buildOverviewManeuverAsideView(input: {
   trip: FleetOverviewTripDto;
   unitName: string;
-  equipmentCodes: string;
+  equipmentRows: readonly FleetOverviewManeuverEquipmentPair[];
   operatorName: string;
   etaDays: string;
   etaKm: string;
@@ -67,12 +94,15 @@ export function buildOverviewManeuverAsideView(input: {
 
   if (input.showAssignment) {
     rows.push({ label: 'Unidad', value: input.unitName });
-    rows.push({
-      label: 'Equipo',
-      value: input.equipmentCodes,
-      span: true,
-      wrap: true,
-    });
+    const total = input.equipmentRows.length;
+    for (let i = 0; i < total; i++) {
+      const pair = input.equipmentRows[i]!;
+      rows.push({ label: maneuverEquipmentLabel(i, total), value: pair.equipmentCode });
+      rows.push({
+        label: maneuverContainerNumberLabel(i, total),
+        value: pair.containerNumber,
+      });
+    }
   }
 
   rows.push({

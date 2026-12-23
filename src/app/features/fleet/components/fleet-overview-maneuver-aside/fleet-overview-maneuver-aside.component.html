@@ -1,7 +1,7 @@
 <dl
   class="fleet-unit-detail__dl fleet-unit-detail__dl--ficha-desktop-cols fleet-unit-detail__dl--compact fleet-overview-maneuver-aside__dl"
 >
-  @for (row of view().rows; track row.label) {
+  @for (row of view().rows; track $index) {
     <div
       class="fleet-unit-detail__row"
       [class.fleet-unit-detail__row--ficha-span]="row.span"
